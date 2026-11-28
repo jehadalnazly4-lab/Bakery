@@ -3,44 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مخبز الأصالة | Al-Asala Bakery POS & ERP</title>
+    <title>نظام إدارة المطاعم الذكي | Smart Restaurant POS</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Cairo for Arabic & Inter for English -->
+    <!-- استيراد خط Tajawal للعربية و Inter للإنجليزية -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     
-    <!-- Font Awesome Icons -->
+    <!-- استيراد مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استيراد مكتبة FontAwesome للأيقونات -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Chart.js for Reports -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <!-- Tailwind Configuration -->
+    <!-- إعدادات Tailwind لدعم الوضع الداكن والخطوط -->
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        arabic: ['Cairo', 'sans-serif'],
+                        arabic: ['Tajawal', 'sans-serif'],
                         english: ['Inter', 'sans-serif'],
                     },
                     colors: {
-                        bakery: {
-                            50: '#fffbeb',
-                            100: '#fef3c7',
-                            200: '#fde68a',
-                            300: '#fcd34d',
-                            400: '#fbbf24',
-                            500: '#f59e0b',
-                            600: '#d97706',
-                            700: '#b45309',
-                            800: '#92400e',
-                            900: '#78350f',
+                        primary: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
                         }
                     }
                 }
@@ -49,797 +41,841 @@
     </script>
 
     <style>
-        /* Custom Scrollbar & Base Styles */
-        body {
-            font-family: 'Cairo', 'Inter', sans-serif;
-            transition: background-color 0.3s ease, color 0.3s ease;
+        /* تخصيص شريط التمرير (Scrollbar) لتجربة بصرية أنيقة */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-        html[lang="en"] body {
-            font-family: 'Inter', 'Cairo', sans-serif;
+        ::-webkit-scrollbar-track {
+            background: transparent;
         }
-        
-        /* Hide scrollbar for Chrome, Safari and Opera */
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.8);
+        }
+
+        /* إخفاء شريط التمرير في قوائم التصنيفات الأفقية مع إبقاء التمرير فعالاً */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
-        /* Hide scrollbar for IE, Edge and Firefox */
         .no-scrollbar {
-            -ms-overflow-style: none;  /* IE and Edge */
-            scrollbar-width: none;  /* Firefox */
+            -ms-overflow-style: none;
+            scrollbar-width: none;
         }
 
-        /* Smooth Fade In */
-        .fade-in {
-            animation: fadeIn 0.25s ease-in-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
+        /* تنسيق الطباعة للفاتورة */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal-content, #receipt-modal-content * {
+                visibility: visible;
+            }
+            #receipt-modal-content {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
         }
     </style>
 </head>
-<body class="bg-stone-50 text-stone-800 dark:bg-stone-950 dark:text-stone-100 antialiased selection:bg-bakery-500 selection:text-white">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-arabic transition-colors duration-300 antialiased selection:bg-primary-500 selection:text-white overflow-x-hidden">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+    <!-- حاوية الإشعارات العائمة (Toast Notifications) -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Main App Wrapper -->
-    <div class="flex h-screen overflow-hidden">
-
-        <!-- Desktop Sidebar -->
-        <aside class="hidden md:flex md:flex-col w-64 bg-white dark:bg-stone-900 border-e border-stone-200 dark:border-stone-800 transition-colors duration-300 z-20">
-            <!-- Brand Logo -->
-            <div class="flex items-center gap-3 px-6 py-5 border-b border-stone-200 dark:border-stone-800">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-bakery-500 to-bakery-700 flex items-center justify-center text-white shadow-md shadow-bakery-500/20">
-                    <i class="fa-solid fa-bread-slice text-lg"></i>
+    <!-- التخطيط الرئيسي للتطبيق -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        
+        <!-- الشريط الجانبي (Sidebar) للشاشات الكبيرة -->
+        <aside class="hidden lg:flex flex-col w-64 bg-white dark:bg-slate-800 border-e border-slate-200 dark:border-slate-700/70 shadow-sm z-20 shrink-0">
+            <!-- شعار المطعم -->
+            <div class="h-20 flex items-center gap-3 px-6 border-b border-slate-200 dark:border-slate-700/70">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-600 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
+                    <i class="fa-solid fa-utensils text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg tracking-tight text-stone-900 dark:text-white" data-i18n="brandName">مخبز الأصالة</h1>
-                    <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="brandSub">نظام الإدارة ونقاط البيع</p>
+                    <h1 class="font-bold text-lg tracking-tight leading-none" data-i18n="appName">مذاق الشرق</h1>
+                    <span class="text-xs text-slate-400 font-medium" data-i18n="appSub">نظام الإدارة الذكي</span>
                 </div>
             </div>
 
-            <!-- Navigation Links -->
-            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-                <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-bakery-500 text-white shadow-md shadow-bakery-500/20">
-                    <i class="fa-solid fa-cash-register w-5 text-center"></i>
-                    <span data-i18n="navPos">نقطة البيع / الحساب</span>
+            <!-- قائمة التنقل الرئيسية -->
+            <nav class="flex-1 px-4 py-6 space-y-2">
+                <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium transition-all bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400">
+                    <i class="fa-solid fa-cash-register w-5 text-center text-lg"></i>
+                    <span data-i18n="navPos">نقطة البيع والمنيو</span>
+                </button>
+                
+                <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-xl font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-fire-burner w-5 text-center text-lg"></i>
+                        <span data-i18n="navOrders">الطلبات الجارية</span>
+                    </div>
+                    <span id="sidebar-orders-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">0</span>
                 </button>
 
-                <button onclick="switchTab('products')" id="nav-products" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all duration-200">
-                    <i class="fa-solid fa-cookie-bite w-5 text-center"></i>
-                    <span data-i18n="navProducts">قائمة المنتجات</span>
+                <button onclick="switchTab('products')" id="nav-products" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-burger w-5 text-center text-lg"></i>
+                    <span data-i18n="navProducts">إدارة المنتجات</span>
                 </button>
 
-                <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all duration-200">
-                    <i class="fa-solid fa-receipt w-5 text-center"></i>
-                    <span data-i18n="navOrders">سجل الطلبات</span>
-                    <span id="sidebar-orders-badge" class="ms-auto bg-bakery-100 text-bakery-800 dark:bg-bakery-900/50 dark:text-bakery-300 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-lg"></i>
+                    <span data-i18n="navReports">التقارير والمالية</span>
                 </button>
 
-                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all duration-200">
-                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-                    <span data-i18n="navReports">التقارير والإحصائيات</span>
+                <button onclick="switchTab('account')" id="nav-account" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-all">
+                    <i class="fa-solid fa-user-gear w-5 text-center text-lg"></i>
+                    <span data-i18n="navAccount">الحساب والإعدادات</span>
                 </button>
             </nav>
 
-            <!-- Sidebar Footer (Theme & Language Quick Controls) -->
-            <div class="p-4 border-t border-stone-200 dark:border-stone-800 space-y-3">
-                <div class="flex items-center justify-between bg-stone-100 dark:bg-stone-800 p-2 rounded-xl">
-                    <button onclick="toggleLanguage()" class="flex-1 flex items-center justify-center gap-2 py-1.5 px-2 rounded-lg text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-white dark:hover:bg-stone-700 transition shadow-sm">
-                        <i class="fa-solid fa-language text-bakery-600 dark:text-bakery-400"></i>
-                        <span id="lang-label-desktop">English</span>
-                    </button>
-                    <div class="w-px h-4 bg-stone-300 dark:bg-stone-600 mx-1"></div>
-                    <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-2 py-1.5 px-2 rounded-lg text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-white dark:hover:bg-stone-700 transition shadow-sm">
-                        <i id="theme-icon-desktop" class="fa-solid fa-moon text-bakery-600 dark:text-bakery-400"></i>
-                        <span id="theme-label-desktop" data-i18n="darkMode">داكن</span>
-                    </button>
+            <!-- معلومات الوردية السفلية -->
+            <div class="p-4 m-4 rounded-2xl bg-slate-100 dark:bg-slate-700/40 border border-slate-200/60 dark:border-slate-700">
+                <div class="flex items-center gap-3 mb-2">
+                    <img src="https://placehold.co/100x100/f97316/ffffff?text=AM" alt="User" class="w-9 h-9 rounded-full object-cover border-2 border-primary-500">
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-bold truncate" id="sidebar-user-name">أحمد المنصور</p>
+                        <p class="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span data-i18n="shiftActive">الوردية نشطة</span>
+                        </p>
+                    </div>
                 </div>
             </div>
         </aside>
 
-        <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <!-- المحتوى الرئيسي -->
+        <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
             
-            <!-- Mobile & Tablet Top Header -->
-            <header class="flex items-center justify-between px-4 py-3 bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 md:px-8 md:py-4">
-                <!-- Mobile Brand -->
-                <div class="flex items-center gap-2.5 md:hidden">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-bakery-500 to-bakery-700 flex items-center justify-center text-white shadow">
-                        <i class="fa-solid fa-bread-slice"></i>
+            <!-- الشريط العلوي (Top Header) -->
+            <header class="h-16 lg:h-20 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/70 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30">
+                <!-- عنوان الصفحة الحالية / شعار الموبايل -->
+                <div class="flex items-center gap-3">
+                    <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-600 to-amber-500 flex items-center justify-center text-white shadow">
+                        <i class="fa-solid fa-utensils"></i>
                     </div>
-                    <span class="font-bold text-base text-stone-900 dark:text-white" data-i18n="brandName">مخبز الأصالة</span>
+                    <div>
+                        <h2 id="page-title" class="text-lg lg:text-xl font-bold" data-i18n="navPos">نقطة البيع والمنيو</h2>
+                        <p id="current-date" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block"></p>
+                    </div>
                 </div>
 
-                <!-- Page Title (Desktop) -->
-                <div class="hidden md:block">
-                    <h2 id="page-title" class="text-xl font-bold text-stone-900 dark:text-white" data-i18n="navPos">نقطة البيع / الحساب</h2>
-                    <p id="current-date" class="text-xs text-stone-500 dark:text-stone-400 mt-0.5"></p>
-                </div>
-
-                <!-- Top Right Actions -->
-                <div class="flex items-center gap-2">
-                    <!-- Mobile Language Toggle -->
-                    <button onclick="toggleLanguage()" class="md:hidden px-3 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5">
-                        <i class="fa-solid fa-globe text-bakery-600"></i>
-                        <span id="lang-label-mobile">EN</span>
+                <!-- أدوات التحكم العلوية (اللغة، الثيم، سلة الموبايل) -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- زر تبديل اللغة -->
+                    <button onclick="toggleLanguage()" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center gap-2 transition-all active:scale-95" title="تغيير اللغة / Switch Language">
+                        <i class="fa-solid fa-globe text-primary-500"></i>
+                        <span id="lang-label">English</span>
                     </button>
 
-                    <!-- Mobile Theme Toggle -->
-                    <button onclick="toggleTheme()" class="md:hidden p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200">
-                        <i id="theme-icon-mobile" class="fa-solid fa-moon text-bakery-600"></i>
+                    <!-- زر تبديل الوضع الفاتح / الداكن -->
+                    <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all active:scale-95" title="تبديل المظهر">
+                        <i id="theme-icon" class="fa-solid fa-moon text-lg"></i>
                     </button>
 
-                    <!-- Quick Add Product Button -->
-                    <button onclick="openProductModal()" class="flex items-center gap-2 px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl bg-bakery-600 hover:bg-bakery-700 text-white text-xs md:text-sm font-semibold shadow-sm transition active:scale-95">
-                        <i class="fa-solid fa-plus"></i>
-                        <span class="hidden sm:inline" data-i18n="addProduct">إضافة منتج</span>
+                    <!-- زر فتح السلة في الشاشات الصغيرة والمتوسطة -->
+                    <button onclick="toggleMobileCart()" id="mobile-cart-btn" class="xl:hidden relative h-10 px-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-medium flex items-center gap-2 shadow-md shadow-primary-500/20 transition-all active:scale-95">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                        <span class="text-sm font-bold" id="mobile-cart-count">0</span>
                     </button>
                 </div>
             </header>
 
-            <!-- Dynamic Views Container -->
-            <main class="flex-1 overflow-y-auto pb-20 md:pb-6 p-4 md:p-6 lg:p-8">
-                
-                <!-- ==================== 1. POS / ACCOUNT VIEW ==================== -->
-                <section id="view-pos" class="view-section fade-in h-full">
-                    <div class="flex flex-col lg:flex-row gap-6 h-full">
-                        
-                        <!-- Left/Main: Product Selection Grid -->
-                        <div class="flex-1 flex flex-col min-h-0">
-                            <!-- Search & Category Filter Bar -->
-                            <div class="flex flex-col sm:flex-row gap-3 mb-4">
-                                <div class="relative flex-1">
-                                    <i class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 start-3.5 text-stone-400"></i>
-                                    <input type="text" id="pos-search" oninput="renderPosProducts()" placeholder="ابحث عن خبز، كرواسون، كيك..." data-i18n-placeholder="searchPlaceholder" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500 transition">
-                                </div>
-                            </div>
+            <!-- حاوية الأقسام (Views Container) -->
+            <main class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
 
-                            <!-- Categories Pills -->
-                            <div id="pos-categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-2">
-                                <!-- Injected via JS -->
-                            </div>
-
-                            <!-- Products Grid -->
-                            <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 overflow-y-auto pr-1 pb-4">
-                                <!-- Injected via JS -->
+                <!-- ========================================== -->
+                <!-- 1. قسم نقطة البيع والمنيو (POS & Menu View) -->
+                <!-- ========================================== -->
+                <section id="view-pos" class="view-section flex flex-col xl:flex-row gap-6 h-full">
+                    
+                    <!-- الجانب الأيمن: البحث، التصنيفات، وشبكة المنتجات -->
+                    <div class="flex-1 flex flex-col min-w-0">
+                        <!-- شريط البحث والتصفية -->
+                        <div class="flex flex-col sm:flex-row gap-3 mb-5">
+                            <div class="relative flex-1">
+                                <i class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 start-4 text-slate-400"></i>
+                                <input type="text" id="pos-search" oninput="renderPosMenu()" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث عن وجبة أو مشروب..." class="w-full h-12 ps-11 pe-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-all text-sm">
                             </div>
                         </div>
 
-                        <!-- Right: Current Cart / Checkout (Account) -->
-                        <div class="w-full lg:w-96 bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col h-[520px] lg:h-full shrink-0">
-                            <!-- Cart Header -->
-                            <div class="p-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-basket-shopping text-bakery-600"></i>
-                                    <h3 class="font-bold text-base" data-i18n="currentBill">فاتورة الحساب الحالية</h3>
+                        <!-- أزرار التصنيفات -->
+                        <div id="pos-categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4">
+                            <!-- يتم توليد التصنيفات ديناميكياً -->
+                        </div>
+
+                        <!-- شبكة عرض المنتجات -->
+                        <div id="pos-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pb-6">
+                            <!-- يتم توليد البطاقات ديناميكياً -->
+                        </div>
+                    </div>
+
+                    <!-- الجانب الأيسر: سلة الطلب الحالي (تظهر كعمود ثابت في الشاشات الكبيرة وكـ Drawer في الموبايل) -->
+                    <div id="cart-drawer-backdrop" onclick="toggleMobileCart()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden xl:hidden transition-opacity"></div>
+                    
+                    <aside id="cart-panel" class="fixed inset-y-0 end-0 z-50 w-full max-w-md bg-white dark:bg-slate-800 border-s border-slate-200 dark:border-slate-700 shadow-2xl xl:shadow-sm xl:static xl:w-96 xl:rounded-2xl xl:border flex flex-col transform translate-x-full rtl:-translate-x-full xl:translate-x-0 rtl:xl:translate-x-0 transition-transform duration-300 xl:h-[calc(100vh-7.5rem)] xl:sticky xl:top-24">
+                        
+                        <!-- رأس السلة -->
+                        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-receipt"></i>
                                 </div>
-                                <button onclick="clearCart()" class="text-xs text-red-500 hover:text-red-600 font-semibold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition" data-i18n="clearCart">
+                                <h3 class="font-bold text-base" data-i18n="currentOrder">الطلب الحالي</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="clearCart()" class="text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 px-2.5 py-1.5 rounded-lg font-medium transition-colors" data-i18n="clearCart">
                                     إفراغ
                                 </button>
-                            </div>
-
-                            <!-- Customer Name Optional -->
-                            <div class="px-4 pt-3">
-                                <input type="text" id="customer-name" placeholder="اسم العميل (اختياري)" data-i18n-placeholder="customerPlaceholder" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 text-xs focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                            </div>
-
-                            <!-- Cart Items List -->
-                            <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3">
-                                <!-- Injected via JS -->
-                            </div>
-
-                            <!-- Cart Totals & Payment -->
-                            <div class="p-4 bg-stone-50 dark:bg-stone-800/50 border-t border-stone-200 dark:border-stone-800 rounded-b-2xl space-y-3">
-                                <div class="space-y-1.5 text-sm">
-                                    <div class="flex justify-between text-stone-500 dark:text-stone-400">
-                                        <span data-i18n="subtotal">المجموع الفرعي</span>
-                                        <span id="cart-subtotal">0.00</span>
-                                    </div>
-                                    <div class="flex justify-between text-stone-500 dark:text-stone-400">
-                                        <span data-i18n="tax">الضريبة (15%)</span>
-                                        <span id="cart-tax">0.00</span>
-                                    </div>
-                                    <div class="flex justify-between font-bold text-lg text-stone-900 dark:text-white pt-2 border-t border-stone-200 dark:border-stone-700">
-                                        <span data-i18n="total">الإجمالي النهائي</span>
-                                        <span id="cart-total" class="text-bakery-600 dark:text-bakery-400">0.00</span>
-                                    </div>
-                                </div>
-
-                                <!-- Payment Method Selector -->
-                                <div class="grid grid-cols-2 gap-2 pt-1">
-                                    <button type="button" onclick="selectPaymentMethod('cash')" id="pay-cash" class="pay-method-btn flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border-2 border-bakery-500 bg-bakery-50 dark:bg-bakery-900/30 text-bakery-700 dark:text-bakery-300 transition">
-                                        <i class="fa-solid fa-money-bill-wave"></i>
-                                        <span data-i18n="cash">نقدي</span>
-                                    </button>
-                                    <button type="button" onclick="selectPaymentMethod('card')" id="pay-card" class="pay-method-btn flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition">
-                                        <i class="fa-solid fa-credit-card"></i>
-                                        <span data-i18n="card">بطاقة / شبكة</span>
-                                    </button>
-                                </div>
-
-                                <!-- Complete Checkout Button -->
-                                <button onclick="checkout()" class="w-full py-3 rounded-xl bg-gradient-to-r from-bakery-600 to-bakery-500 hover:from-bakery-700 hover:to-bakery-600 text-white font-bold text-sm shadow-lg shadow-bakery-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                                    <i class="fa-solid fa-check-circle"></i>
-                                    <span data-i18n="completeOrder">إتمام الطلب وإصدار الفاتورة</span>
+                                <button onclick="toggleMobileCart()" class="xl:hidden w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500">
+                                    <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </div>
                         </div>
+
+                        <!-- خيارات نوع الطلب والطاولة -->
+                        <div class="p-4 bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 space-y-3">
+                            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-700 rounded-xl">
+                                <button onclick="setOrderType('dine-in')" id="type-dine-in" class="order-type-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-primary-600 shadow-sm transition-all" data-i18n="dineIn">محلي</button>
+                                <button onclick="setOrderType('takeaway')" id="type-takeaway" class="order-type-btn py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 transition-all" data-i18n="takeaway">سفري</button>
+                                <button onclick="setOrderType('delivery')" id="type-delivery" class="order-type-btn py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 transition-all" data-i18n="delivery">توصيل</button>
+                            </div>
+
+                            <div id="table-selector-box" class="flex items-center justify-between gap-2">
+                                <label class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="tableNumber">رقم الطاولة:</label>
+                                <select id="order-table" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-xs font-bold outline-none focus:border-primary-500">
+                                    <option value="T-01">طاولة 01</option>
+                                    <option value="T-02">طاولة 02</option>
+                                    <option value="T-03">طاولة 03</option>
+                                    <option value="T-04">طاولة 04</option>
+                                    <option value="T-05">طاولة 05</option>
+                                    <option value="VIP-1">VIP 1</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- قائمة العناصر المضافة للسلة -->
+                        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <!-- يتم توليد عناصر السلة هنا -->
+                        </div>
+
+                        <!-- ملخص الحساب وزر إتمام الطلب -->
+                        <div class="p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80 space-y-3 rounded-b-2xl">
+                            <div class="space-y-1.5 text-sm">
+                                <div class="flex justify-between text-slate-500 dark:text-slate-400">
+                                    <span data-i18n="subtotal">المجموع الفرعي</span>
+                                    <span id="cart-subtotal" class="font-semibold">0.00 ر.س</span>
+                                </div>
+                                <div class="flex justify-between text-slate-500 dark:text-slate-400">
+                                    <span data-i18n="tax">الضريبة (15%)</span>
+                                    <span id="cart-tax" class="font-semibold">0.00 ر.س</span>
+                                </div>
+                                <div class="flex justify-between text-base font-bold pt-2 border-t border-slate-200 dark:border-slate-700">
+                                    <span data-i18n="total">الإجمالي النهائي</span>
+                                    <span id="cart-total" class="text-primary-600 dark:text-primary-400 text-lg">0.00 ر.س</span>
+                                </div>
+                            </div>
+
+                            <button onclick="submitOrder()" id="checkout-btn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-primary-600 to-amber-500 hover:from-primary-700 hover:to-amber-600 text-white font-bold shadow-lg shadow-primary-500/25 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-check-circle"></i>
+                                <span data-i18n="placeOrder">إرسال الطلب وإصدار الفاتورة</span>
+                            </button>
+                        </div>
+                    </aside>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 2. قسم الطلبات الجارية (Orders View)       -->
+                <!-- ========================================== -->
+                <section id="view-orders" class="view-section hidden space-y-6">
+                    <!-- فلاتر حالة الطلبات -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="filterOrders('all')" id="order-filter-all" class="order-filter-btn px-4 py-2 rounded-xl text-sm font-bold bg-primary-600 text-white transition-all" data-i18n="allOrders">الكل</button>
+                            <button onclick="filterOrders('preparing')" id="order-filter-preparing" class="order-filter-btn px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all" data-i18n="statusPreparing">قيد التحضير</button>
+                            <button onclick="filterOrders('ready')" id="order-filter-ready" class="order-filter-btn px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all" data-i18n="statusReady">جاهز للتسليم</button>
+                            <button onclick="filterOrders('completed')" id="order-filter-completed" class="order-filter-btn px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all" data-i18n="statusCompleted">مكتمل</button>
+                        </div>
+                    </div>
+
+                    <!-- شبكة بطاقات الطلبات -->
+                    <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <!-- يتم توليد بطاقات الطلبات ديناميكياً -->
                     </div>
                 </section>
 
-                <!-- ==================== 2. PRODUCTS MANAGEMENT VIEW ==================== -->
-                <section id="view-products" class="view-section hidden fade-in space-y-6">
-                    <!-- Top Controls -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200 dark:border-stone-800">
-                        <div class="relative flex-1 max-w-md">
-                            <i class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 start-3.5 text-stone-400"></i>
-                            <input type="text" id="manage-products-search" oninput="renderProductsTable()" placeholder="بحث في المنتجات..." data-i18n-placeholder="searchProducts" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
+                <!-- ========================================== -->
+                <!-- 3. قسم إدارة المنتجات (Products View)      -->
+                <!-- ========================================== -->
+                <section id="view-products" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                        <div>
+                            <h3 class="text-lg font-bold" data-i18n="manageMenuTitle">قائمة الأصناف والمنتجات</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n="manageMenuSub">أضف، عدّل، أو تحكم بتوفر الوجبات في المنيو</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <select id="manage-category-filter" onchange="renderProductsTable()" class="px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                                <!-- Injected via JS -->
-                            </select>
-                            <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-bakery-600 hover:bg-bakery-700 text-white text-sm font-semibold flex items-center gap-2 transition">
-                                <i class="fa-solid fa-plus"></i>
-                                <span data-i18n="newProduct">منتج جديد</span>
-                            </button>
-                        </div>
+                        <button onclick="openProductModal()" class="px-5 py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-primary-500/20 transition-all active:scale-95">
+                            <i class="fa-solid fa-plus"></i>
+                            <span data-i18n="addProductBtn">إضافة منتج جديد</span>
+                        </button>
                     </div>
 
-                    <!-- Responsive Products Table / Cards -->
-                    <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 overflow-hidden shadow-sm">
+                    <!-- جدول المنتجات المتجاوب -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
                         <div class="overflow-x-auto">
                             <table class="w-full text-start border-collapse">
                                 <thead>
-                                    <tr class="bg-stone-50 dark:bg-stone-800/70 border-b border-stone-200 dark:border-stone-800 text-xs uppercase text-stone-500 dark:text-stone-400">
-                                        <th class="py-3.5 px-4 text-start" data-i18n="thProduct">المنتج</th>
-                                        <th class="py-3.5 px-4 text-start" data-i18n="thCategory">القسم</th>
-                                        <th class="py-3.5 px-4 text-start" data-i18n="thPrice">السعر</th>
-                                        <th class="py-3.5 px-4 text-start" data-i18n="thStock">المخزون</th>
-                                        <th class="py-3.5 px-4 text-end" data-i18n="thActions">الإجراءات</th>
+                                    <tr class="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500 dark:text-slate-400">
+                                        <th class="py-4 px-5 text-start" data-i18n="colProduct">المنتج</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colCategory">التصنيف</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colPrice">السعر</th>
+                                        <th class="py-4 px-5 text-start" data-i18n="colStatus">الحالة</th>
+                                        <th class="py-4 px-5 text-end" data-i18n="colActions">الإجراءات</th>
                                     </tr>
                                 </thead>
-                                <tbody id="products-table-body" class="divide-y divide-stone-200 dark:divide-stone-800 text-sm">
-                                    <!-- Injected via JS -->
+                                <tbody id="products-table-body" class="divide-y divide-slate-200 dark:divide-slate-700 text-sm">
+                                    <!-- يتم توليد الصفوف ديناميكياً -->
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </section>
 
-                <!-- ==================== 3. ORDERS HISTORY VIEW ==================== -->
-                <section id="view-orders" class="view-section hidden fade-in space-y-6">
-                    <!-- Orders Filter Header -->
-                    <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200 dark:border-stone-800">
-                        <div class="flex items-center gap-2">
-                            <button onclick="filterOrders('all')" id="order-filter-all" class="order-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-bakery-500 text-white transition" data-i18n="allOrders">الكل</button>
-                            <button onclick="filterOrders('completed')" id="order-filter-completed" class="order-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition" data-i18n="completedOrders">مكتملة</button>
-                            <button onclick="filterOrders('preparing')" id="order-filter-preparing" class="order-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition" data-i18n="preparingOrders">قيد التحضير</button>
-                        </div>
-                        <div class="text-xs text-stone-500 dark:text-stone-400">
-                            <span data-i18n="totalOrdersCount">إجمالي الطلبات:</span>
-                            <strong id="orders-count-label" class="text-stone-900 dark:text-white font-bold">0</strong>
-                        </div>
-                    </div>
-
-                    <!-- Orders Grid -->
-                    <div id="orders-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                        <!-- Injected via JS -->
-                    </div>
-                </section>
-
-                <!-- ==================== 4. REPORTS & ANALYTICS VIEW ==================== -->
-                <section id="view-reports" class="view-section hidden fade-in space-y-6">
-                    <!-- KPI Summary Cards -->
+                <!-- ========================================== -->
+                <!-- 4. قسم التقارير والمالية (Reports View)    -->
+                <!-- ========================================== -->
+                <section id="view-reports" class="view-section hidden space-y-6">
+                    <!-- بطاقات الإحصائيات السريعة (KPIs) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <!-- Total Revenue -->
-                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">
                                 <i class="fa-solid fa-sack-dollar"></i>
                             </div>
                             <div>
-                                <p class="text-xs text-stone-500 dark:text-stone-400 font-medium" data-i18n="kpiRevenue">إجمالي المبيعات</p>
-                                <h4 id="kpi-revenue" class="text-xl font-extrabold text-stone-900 dark:text-white mt-0.5">0.00</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiRevenue">إجمالي المبيعات</p>
+                                <h4 id="kpi-total-revenue" class="text-xl font-extrabold mt-0.5">0.00 ر.س</h4>
                             </div>
                         </div>
 
-                        <!-- Total Orders -->
-                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-bakery-100 dark:bg-bakery-900/40 text-bakery-600 dark:text-bakery-400 flex items-center justify-center text-xl shrink-0">
-                                <i class="fa-solid fa-bag-shopping"></i>
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-receipt"></i>
                             </div>
                             <div>
-                                <p class="text-xs text-stone-500 dark:text-stone-400 font-medium" data-i18n="kpiOrders">عدد الطلبات</p>
-                                <h4 id="kpi-orders" class="text-xl font-extrabold text-stone-900 dark:text-white mt-0.5">0</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiOrders">عدد الطلبات</p>
+                                <h4 id="kpi-total-orders" class="text-xl font-extrabold mt-0.5">0</h4>
                             </div>
                         </div>
 
-                        <!-- Average Order Value -->
-                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl shrink-0">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl">
                                 <i class="fa-solid fa-chart-line"></i>
                             </div>
                             <div>
-                                <p class="text-xs text-stone-500 dark:text-stone-400 font-medium" data-i18n="kpiAvg">متوسط الفاتورة</p>
-                                <h4 id="kpi-avg" class="text-xl font-extrabold text-stone-900 dark:text-white mt-0.5">0.00</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiAvgOrder">متوسط قيمة الطلب</p>
+                                <h4 id="kpi-avg-order" class="text-xl font-extrabold mt-0.5">0.00 ر.س</h4>
                             </div>
                         </div>
 
-                        <!-- Low Stock Items -->
-                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl shrink-0">
-                                <i class="fa-solid fa-triangle-exclamation"></i>
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-crown"></i>
                             </div>
-                            <div>
-                                <p class="text-xs text-stone-500 dark:text-stone-400 font-medium" data-i18n="kpiLowStock">تنبيهات المخزون</p>
-                                <h4 id="kpi-low-stock" class="text-xl font-extrabold text-stone-900 dark:text-white mt-0.5">0</h4>
+                            <div class="overflow-hidden">
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiTopItem">الأكثر مبيعاً</p>
+                                <h4 id="kpi-top-item" class="text-base font-extrabold mt-0.5 truncate">-</h4>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Charts Section -->
+                    <!-- الرسوم البيانية وتحليل المبيعات -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <!-- Weekly Sales Bar Chart -->
-                        <div class="lg:col-span-2 bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
-                            <h3 class="font-bold text-base mb-4 text-stone-900 dark:text-white" data-i18n="chartSalesTitle">أداء المبيعات الأسبوعي</h3>
-                            <div class="relative h-64 w-full">
-                                <canvas id="salesChart"></canvas>
+                        <!-- مخطط المبيعات الأسبوعية (CSS Bar Chart تفاعلي) -->
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <h4 class="font-bold text-base" data-i18n="weeklySalesTitle">تحليل المبيعات الأسبوعية</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="weeklySalesSub">إيرادات الأيام السبعة الماضية</p>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">+18.4%</span>
+                            </div>
+                            <div id="weekly-chart-container" class="h-56 flex items-end justify-between gap-2 sm:gap-4 pt-6 border-b border-slate-200 dark:border-slate-700">
+                                <!-- يتم توليد الأعمدة ديناميكياً -->
                             </div>
                         </div>
 
-                        <!-- Top Categories Doughnut Chart -->
-                        <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
-                            <h3 class="font-bold text-base mb-4 text-stone-900 dark:text-white" data-i18n="chartCategoryTitle">المبيعات حسب القسم</h3>
-                            <div class="relative h-64 w-full flex items-center justify-center">
-                                <canvas id="categoryChart"></canvas>
+                        <!-- توزيع المبيعات حسب التصنيف -->
+                        <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-bold text-base mb-1" data-i18n="categorySalesTitle">المبيعات حسب التصنيف</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-6" data-i18n="categorySalesSub">نسبة مساهمة كل قسم في الإيرادات</p>
+                                <div id="category-breakdown" class="space-y-4">
+                                    <!-- يتم توليد النسب ديناميكياً -->
+                                </div>
                             </div>
                         </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 5. قسم الحساب والإعدادات (Account View)    -->
+                <!-- ========================================== -->
+                <section id="view-account" class="view-section hidden max-w-3xl mx-auto space-y-6">
+                    <!-- بطاقة الملف الشخصي -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
+                        <div class="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-200 dark:border-slate-700">
+                            <img src="https://placehold.co/150x150/f97316/ffffff?text=AM" alt="Profile" class="w-20 h-20 rounded-2xl object-cover shadow-md">
+                            <div class="text-center sm:text-start">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400" data-i18n="roleManager">مدير الفرع</span>
+                                <h3 id="profile-display-name" class="text-xl font-bold mt-1">أحمد المنصور</h3>
+                                <p class="text-sm text-slate-500 dark:text-slate-400">ahmed.mansour@restaurant.com</p>
+                            </div>
+                        </div>
+
+                        <!-- نموذج تعديل بيانات الحساب والمطعم -->
+                        <form onsubmit="saveAccountSettings(event)" class="pt-6 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5" data-i18n="labelManagerName">اسم المدير / الكاشير</label>
+                                    <input type="text" id="input-manager-name" value="أحمد المنصور" class="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:border-primary-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5" data-i18n="labelRestaurantName">اسم المطعم (يظهر في الفاتورة)</label>
+                                    <input type="text" id="input-restaurant-name" value="مطعم مذاق الشرق" class="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:border-primary-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5" data-i18n="labelTaxRate">نسبة الضريبة المضافة (%)</label>
+                                    <input type="number" id="input-tax-rate" value="15" min="0" max="100" class="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:border-primary-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5" data-i18n="labelCurrency">العملة</label>
+                                    <select id="input-currency" class="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:border-primary-500 outline-none text-sm">
+                                        <option value="ر.س|SAR">ريال سعودي (ر.س / SAR)</option>
+                                        <option value="د.إ|AED">درهم إماراتي (د.إ / AED)</option>
+                                        <option value="$|$">دولار أمريكي ($ / USD)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 flex flex-wrap items-center justify-between gap-3">
+                                <button type="button" onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-xs font-bold transition-colors" data-i18n="resetDataBtn">
+                                    استعادة البيانات الافتراضية
+                                </button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-md shadow-primary-500/20 transition-all" data-i18n="saveSettingsBtn">
+                                    حفظ التغييرات
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </section>
 
             </main>
         </div>
 
-        <!-- Mobile Bottom Navigation Bar -->
-        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 flex items-center justify-around py-2 px-1 z-30">
-            <button onclick="switchTab('pos')" id="mob-nav-pos" class="mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-bakery-600 dark:text-bakery-400">
-                <i class="fa-solid fa-cash-register text-lg mb-1"></i>
-                <span class="text-[11px] font-bold" data-i18n="mobPos">الحساب</span>
+        <!-- شريط التنقل السفلي للموبايل والتابلت (Bottom Navigation Bar) -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-700 z-30 flex items-center justify-around h-16 px-1">
+            <button onclick="switchTab('pos')" id="mob-nav-pos" class="mob-nav-btn flex flex-col items-center justify-center flex-1 h-full text-primary-600 dark:text-primary-400">
+                <i class="fa-solid fa-cash-register text-lg mb-0.5"></i>
+                <span class="text-[10px] font-bold" data-i18n="mobPos">المنيو</span>
             </button>
-            <button onclick="switchTab('products')" id="mob-nav-products" class="mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-stone-500 dark:text-stone-400">
-                <i class="fa-solid fa-cookie-bite text-lg mb-1"></i>
-                <span class="text-[11px] font-semibold" data-i18n="mobProducts">المنتجات</span>
+            <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-nav-btn relative flex flex-col items-center justify-center flex-1 h-full text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-fire-burner text-lg mb-0.5"></i>
+                <span class="text-[10px] font-medium" data-i18n="mobOrders">الطلبات</span>
+                <span id="mob-orders-badge" class="absolute top-2 end-1/4 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
             </button>
-            <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-stone-500 dark:text-stone-400 relative">
-                <i class="fa-solid fa-receipt text-lg mb-1"></i>
-                <span class="text-[11px] font-semibold" data-i18n="mobOrders">الطلبات</span>
+            <button onclick="switchTab('products')" id="mob-nav-products" class="mob-nav-btn flex flex-col items-center justify-center flex-1 h-full text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-burger text-lg mb-0.5"></i>
+                <span class="text-[10px] font-medium" data-i18n="mobProducts">المنتجات</span>
             </button>
-            <button onclick="switchTab('reports')" id="mob-nav-reports" class="mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-stone-500 dark:text-stone-400">
-                <i class="fa-solid fa-chart-pie text-lg mb-1"></i>
-                <span class="text-[11px] font-semibold" data-i18n="mobReports">التقارير</span>
+            <button onclick="switchTab('reports')" id="mob-nav-reports" class="mob-nav-btn flex flex-col items-center justify-center flex-1 h-full text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>
+                <span class="text-[10px] font-medium" data-i18n="mobReports">التقارير</span>
+            </button>
+            <button onclick="switchTab('account')" id="mob-nav-account" class="mob-nav-btn flex flex-col items-center justify-center flex-1 h-full text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-user-gear text-lg mb-0.5"></i>
+                <span class="text-[10px] font-medium" data-i18n="mobAccount">الحساب</span>
             </button>
         </nav>
-
     </div>
 
-    <!-- ==================== MODAL: ADD / EDIT PRODUCT ==================== -->
-    <div id="product-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-md shadow-2xl overflow-hidden fade-in">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800">
-                <h3 id="modal-title" class="font-bold text-lg text-stone-900 dark:text-white" data-i18n="addProductTitle">إضافة منتج جديد</h3>
-                <button onclick="closeProductModal()" class="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+    <!-- ========================================== -->
+    <!-- نافذة إضافة / تعديل منتج (Product Modal)    -->
+    <!-- ========================================== -->
+    <div id="product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 id="product-modal-title" class="text-lg font-bold" data-i18n="addProductBtn">إضافة منتج جديد</h3>
+                <button onclick="closeProductModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            
-            <form id="product-form" onsubmit="saveProduct(event)" class="p-6 space-y-4">
+            <form onsubmit="saveProduct(event)" class="mt-4 space-y-4">
                 <input type="hidden" id="prod-id">
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodNameAr">اسم المنتج (عربي)</label>
-                        <input type="text" id="prod-name-ar" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodNameEn">اسم المنتج (إنجليزي)</label>
-                        <input type="text" id="prod-name-en" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                    </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1" data-i18n="prodNameAr">اسم المنتج (بالعربية)</label>
+                    <input type="text" id="prod-name-ar" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 outline-none focus:border-primary-500 text-sm">
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold mb-1" data-i18n="prodNameEn">اسم المنتج (بالإنجليزية)</label>
+                    <input type="text" id="prod-name-en" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 outline-none focus:border-primary-500 text-sm" dir="ltr">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodCategory">القسم</label>
-                        <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                            <option value="bread" data-i18n="catBread">مخبوزات وخبز</option>
-                            <option value="pastry" data-i18n="catPastry">معجنات وكرواسون</option>
-                            <option value="cakes" data-i18n="catCakes">كيك وحلويات</option>
-                            <option value="drinks" data-i18n="catDrinks">مشروبات ساخنة</option>
+                        <label class="block text-xs font-bold mb-1" data-i18n="colCategory">التصنيف</label>
+                        <select id="prod-category" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 outline-none focus:border-primary-500 text-sm">
+                            <option value="burgers">برجر / Burgers</option>
+                            <option value="grills">مشويات / Grills</option>
+                            <option value="appetizers">مقبلات / Appetizers</option>
+                            <option value="drinks">مشروبات / Drinks</option>
+                            <option value="desserts">حلويات / Desserts</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodEmoji">أيقونة المنتج</label>
-                        <select id="prod-emoji" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                            <option value="🥖">🥖 خبز فرنسي</option>
-                            <option value="🥐">🥐 كرواسون</option>
-                            <option value="🍞">🍞 توست</option>
-                            <option value="🥨">🥨 بريتزل</option>
-                            <option value="🥯">🥯 بيغل</option>
-                            <option value="🧁">🧁 كب كيك</option>
-                            <option value="🍰">🍰 قطعة كيك</option>
-                            <option value="🍩">🍩 دونات</option>
-                            <option value="🥧">🥧 فطيرة</option>
-                            <option value="☕">☕ قهوة / مشروب</option>
-                        </select>
+                        <label class="block text-xs font-bold mb-1" data-i18n="colPrice">السعر</label>
+                        <input type="number" id="prod-price" step="0.5" min="1" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 outline-none focus:border-primary-500 text-sm">
                     </div>
                 </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodPrice">السعر</label>
-                        <input type="number" step="0.5" min="0.5" id="prod-price" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-stone-700 dark:text-stone-300" data-i18n="prodStock">الكمية المتوفرة</label>
-                        <input type="number" min="0" id="prod-stock" required class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-bakery-500">
-                    </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1" data-i18n="prodEmoji">أيقونة تعبيرية (Emoji)</label>
+                    <input type="text" id="prod-emoji" value="🍔" maxlength="4" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 outline-none focus:border-primary-500 text-lg text-center">
                 </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-stone-200 dark:border-stone-800">
-                    <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition" data-i18n="cancel">إلغاء</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-bakery-600 hover:bg-bakery-700 text-white text-sm font-bold shadow-sm transition" data-i18n="save">حفظ المنتج</button>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="prod-available" checked class="w-4 h-4 accent-primary-600 rounded">
+                    <label for="prod-available" class="text-sm font-medium" data-i18n="prodAvailable">متاح للطلب حالياً</label>
+                </div>
+                <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-sm font-medium" data-i18n="cancel">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold" data-i18n="save">حفظ</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== MODAL: RECEIPT PREVIEW ==================== -->
-    <div id="receipt-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 w-full max-w-sm shadow-2xl overflow-hidden fade-in">
-            <div class="p-6 text-center space-y-4" id="receipt-content">
-                <!-- Injected via JS -->
+    <!-- ========================================== -->
+    <!-- نافذة الفاتورة الحرارية (Receipt Modal)     -->
+    <!-- ========================================== -->
+    <div id="receipt-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div id="receipt-modal-content" class="bg-white text-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <div class="text-center border-b border-dashed border-slate-300 pb-4">
+                <div class="w-12 h-12 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center mx-auto mb-2 text-xl">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+                <h3 id="rec-rest-name" class="font-extrabold text-lg">مطعم مذاق الشرق</h3>
+                <p class="text-xs text-slate-500 mt-0.5" data-i18n="taxInvoice">فاتورة ضريبية مبسطة</p>
+                <p id="rec-order-meta" class="text-xs font-mono text-slate-600 mt-2"></p>
             </div>
-            <div class="px-6 py-4 bg-stone-50 dark:bg-stone-800/60 border-t border-stone-200 dark:border-stone-800 flex gap-3">
-                <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-stone-800 dark:bg-stone-700 text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 transition">
+
+            <div id="rec-items-list" class="py-4 border-b border-dashed border-slate-300 space-y-2 text-xs">
+                <!-- عناصر الفاتورة -->
+            </div>
+
+            <div class="py-3 space-y-1 text-xs">
+                <div class="flex justify-between text-slate-600">
+                    <span data-i18n="subtotal">المجموع الفرعي</span>
+                    <span id="rec-subtotal"></span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span data-i18n="tax">الضريبة</span>
+                    <span id="rec-tax"></span>
+                </div>
+                <div class="flex justify-between font-extrabold text-base pt-2 border-t border-slate-200">
+                    <span data-i18n="total">الإجمالي</span>
+                    <span id="rec-total" class="text-primary-600"></span>
+                </div>
+            </div>
+
+            <div class="text-center pt-3 border-t border-dashed border-slate-300">
+                <p class="text-xs text-slate-500" data-i18n="thankYouMsg">شكراً لزيارتكم! نتمنى لكم وجبة شهية</p>
+            </div>
+
+            <div class="no-print flex gap-2 mt-5">
+                <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-800">
                     <i class="fa-solid fa-print"></i>
                     <span data-i18n="printReceipt">طباعة</span>
                 </button>
-                <button onclick="closeReceiptModal()" class="flex-1 py-2.5 rounded-xl bg-bakery-600 text-white text-xs font-bold hover:bg-bakery-700 transition" data-i18n="done">
+                <button onclick="closeReceiptModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200" data-i18n="close">
                     إغلاق
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Application Logic -->
+    <!-- ========================================== -->
+    <!-- البرمجة المنطقية والتفاعلية (JavaScript)    -->
+    <!-- ========================================== -->
     <script>
-        // ==================== 1. TRANSLATIONS & STATE ====================
-        const translations = {
+        // 1. قاموس الترجمة الثنائي (عربي / إنجليزي)
+        const i18n = {
             ar: {
-                brandName: "مخبز الأصالة",
-                brandSub: "نظام الإدارة ونقاط البيع",
-                navPos: "نقطة البيع / الحساب",
-                navProducts: "قائمة المنتجات",
-                navOrders: "سجل الطلبات",
-                navReports: "التقارير والإحصائيات",
-                mobPos: "الحساب",
-                mobProducts: "المنتجات",
+                appName: "مذاق الشرق",
+                appSub: "نظام الإدارة الذكي",
+                navPos: "نقطة البيع والمنيو",
+                navOrders: "الطلبات الجارية",
+                navProducts: "إدارة المنتجات",
+                navReports: "التقارير والمالية",
+                navAccount: "الحساب والإعدادات",
+                mobPos: "المنيو",
                 mobOrders: "الطلبات",
+                mobProducts: "المنتجات",
                 mobReports: "التقارير",
-                darkMode: "داكن",
-                lightMode: "فاتح",
-                addProduct: "إضافة منتج",
-                searchPlaceholder: "ابحث عن خبز، كرواسون، كيك...",
-                currentBill: "فاتورة الحساب الحالية",
+                mobAccount: "الحساب",
+                shiftActive: "الوردية نشطة",
+                searchPlaceholder: "ابحث عن وجبة أو مشروب...",
+                currentOrder: "الطلب الحالي",
                 clearCart: "إفراغ",
-                customerPlaceholder: "اسم العميل (اختياري)",
+                dineIn: "محلي",
+                takeaway: "سفري",
+                delivery: "توصيل",
+                tableNumber: "رقم الطاولة:",
                 subtotal: "المجموع الفرعي",
-                tax: "الضريبة (15%)",
+                tax: "الضريبة",
                 total: "الإجمالي النهائي",
-                cash: "نقدي",
-                card: "بطاقة / شبكة",
-                completeOrder: "إتمام الطلب وإصدار الفاتورة",
-                emptyCartMsg: "السلة فارغة، اختر منتجات لإضافتها للفاتورة",
-                currency: "ر.س",
-                catAll: "الكل",
-                catBread: "مخبوزات وخبز",
-                catPastry: "معجنات وكرواسون",
-                catCakes: "كيك وحلويات",
-                catDrinks: "مشروبات ساخنة",
-                searchProducts: "بحث في المنتجات...",
-                newProduct: "منتج جديد",
-                thProduct: "المنتج",
-                thCategory: "القسم",
-                thPrice: "السعر",
-                thStock: "المخزون",
-                thActions: "الإجراءات",
-                inStock: "متوفر",
-                lowStock: "مخزون منخفض",
-                outOfStock: "نفذت الكمية",
-                addProductTitle: "إضافة منتج جديد",
-                editProductTitle: "تعديل بيانات المنتج",
-                prodNameAr: "اسم المنتج (عربي)",
-                prodNameEn: "اسم المنتج (إنجليزي)",
-                prodCategory: "القسم",
-                prodEmoji: "أيقونة المنتج",
-                prodPrice: "السعر",
-                prodStock: "الكمية المتوفرة",
-                cancel: "إلغاء",
-                save: "حفظ المنتج",
+                placeOrder: "إرسال الطلب وإصدار الفاتورة",
+                emptyCartTitle: "السلة فارغة",
+                emptyCartSub: "اختر وجبات من القائمة لإضافتها للطلب",
                 allOrders: "الكل",
-                completedOrders: "مكتملة",
-                preparingOrders: "قيد التحضير",
-                totalOrdersCount: "إجمالي الطلبات:",
-                statusCompleted: "مكتمل",
                 statusPreparing: "قيد التحضير",
-                markReady: "تسليم الطلب",
-                viewReceipt: "الفاتورة",
+                statusReady: "جاهز للتسليم",
+                statusCompleted: "مكتمل",
+                manageMenuTitle: "قائمة الأصناف والمنتجات",
+                manageMenuSub: "أضف، عدّل، أو تحكم بتوفر الوجبات في المنيو",
+                addProductBtn: "إضافة منتج جديد",
+                editProductTitle: "تعديل بيانات المنتج",
+                colProduct: "المنتج",
+                colCategory: "التصنيف",
+                colPrice: "السعر",
+                colStatus: "الحالة",
+                colActions: "الإجراءات",
+                available: "متاح",
+                unavailable: "غير متاح",
                 kpiRevenue: "إجمالي المبيعات",
                 kpiOrders: "عدد الطلبات",
-                kpiAvg: "متوسط الفاتورة",
-                kpiLowStock: "تنبيهات المخزون",
-                chartSalesTitle: "أداء المبيعات الأسبوعي",
-                chartCategoryTitle: "المبيعات حسب القسم",
+                kpiAvgOrder: "متوسط قيمة الطلب",
+                kpiTopItem: "الأكثر مبيعاً",
+                weeklySalesTitle: "تحليل المبيعات الأسبوعية",
+                weeklySalesSub: "إيرادات الأيام السبعة الماضية",
+                categorySalesTitle: "المبيعات حسب التصنيف",
+                categorySalesSub: "نسبة مساهمة كل قسم في الإيرادات",
+                roleManager: "مدير الفرع",
+                labelManagerName: "اسم المدير / الكاشير",
+                labelRestaurantName: "اسم المطعم (يظهر في الفاتورة)",
+                labelTaxRate: "نسبة الضريبة المضافة (%)",
+                labelCurrency: "العملة",
+                resetDataBtn: "استعادة البيانات الافتراضية",
+                saveSettingsBtn: "حفظ التغييرات",
+                prodNameAr: "اسم المنتج (بالعربية)",
+                prodNameEn: "اسم المنتج (بالإنجليزية)",
+                prodEmoji: "أيقونة تعبيرية (Emoji)",
+                prodAvailable: "متاح للطلب حالياً",
+                cancel: "إلغاء",
+                save: "حفظ",
+                taxInvoice: "فاتورة ضريبية مبسطة",
+                thankYouMsg: "شكراً لزيارتكم! نتمنى لكم وجبة شهية",
                 printReceipt: "طباعة",
-                done: "إغلاق",
-                receiptHeader: "فاتورة ضريبية مبسطة",
-                orderNumber: "رقم الطلب",
-                walkInCustomer: "عميل نقدي",
-                toastAddedCart: "تمت الإضافة إلى السلة",
-                toastOutOfStock: "عذراً، نفذت كمية هذا المنتج!",
-                toastEmptyCart: "يرجى إضافة منتجات أولاً!",
-                toastOrderSuccess: "تم إتمام الطلب بنجاح!",
-                toastProductSaved: "تم حفظ المنتج بنجاح",
-                toastProductDeleted: "تم حذف المنتج"
+                close: "إغلاق",
+                markReady: "تجهيز الطلب",
+                markCompleted: "تسليم وإغلاق",
+                viewReceipt: "الفاتورة",
+                catAll: "الكل",
+                catBurgers: "برجر",
+                catGrills: "مشويات",
+                catAppetizers: "مقبلات",
+                catDrinks: "مشروبات",
+                catDesserts: "حلويات",
+                toastAdded: "تمت الإضافة للسلة",
+                toastOrderPlaced: "تم إرسال الطلب بنجاح!",
+                toastSaved: "تم حفظ التغييرات بنجاح",
+                toastDeleted: "تم حذف المنتج"
             },
             en: {
-                brandName: "Al-Asala Bakery",
-                brandSub: "POS & Management System",
-                navPos: "POS / Checkout",
+                appName: "Taste of East",
+                appSub: "Smart POS System",
+                navPos: "POS & Menu",
+                navOrders: "Active Orders",
                 navProducts: "Products Menu",
-                navOrders: "Orders History",
-                navReports: "Reports & Analytics",
-                mobPos: "Account",
-                mobProducts: "Products",
+                navReports: "Reports & Finance",
+                navAccount: "Account & Settings",
+                mobPos: "Menu",
                 mobOrders: "Orders",
+                mobProducts: "Products",
                 mobReports: "Reports",
-                darkMode: "Dark",
-                lightMode: "Light",
-                addProduct: "Add Product",
-                searchPlaceholder: "Search bread, croissant, cake...",
-                currentBill: "Current Bill",
+                mobAccount: "Account",
+                shiftActive: "Shift Active",
+                searchPlaceholder: "Search meals or drinks...",
+                currentOrder: "Current Order",
                 clearCart: "Clear",
-                customerPlaceholder: "Customer Name (Optional)",
+                dineIn: "Dine-in",
+                takeaway: "Takeaway",
+                delivery: "Delivery",
+                tableNumber: "Table No:",
                 subtotal: "Subtotal",
-                tax: "VAT (15%)",
+                tax: "VAT Tax",
                 total: "Grand Total",
-                cash: "Cash",
-                card: "Card / POS",
-                completeOrder: "Complete Order & Checkout",
-                emptyCartMsg: "Cart is empty. Tap items to add to bill.",
-                currency: "SAR",
-                catAll: "All Items",
-                catBread: "Bread & Loaves",
-                catPastry: "Pastries & Croissant",
-                catCakes: "Cakes & Sweets",
-                catDrinks: "Hot Beverages",
-                searchProducts: "Search products...",
-                newProduct: "New Product",
-                thProduct: "Product",
-                thCategory: "Category",
-                thPrice: "Price",
-                thStock: "Stock",
-                thActions: "Actions",
-                inStock: "In Stock",
-                lowStock: "Low Stock",
-                outOfStock: "Out of Stock",
-                addProductTitle: "Add New Product",
-                editProductTitle: "Edit Product Details",
-                prodNameAr: "Product Name (Arabic)",
-                prodNameEn: "Product Name (English)",
-                prodCategory: "Category",
-                prodEmoji: "Product Icon",
-                prodPrice: "Price",
-                prodStock: "Available Stock",
-                cancel: "Cancel",
-                save: "Save Product",
+                placeOrder: "Place Order & Print Receipt",
+                emptyCartTitle: "Cart is Empty",
+                emptyCartSub: "Select items from the menu to start an order",
                 allOrders: "All",
-                completedOrders: "Completed",
-                preparingOrders: "Preparing",
-                totalOrdersCount: "Total Orders:",
-                statusCompleted: "Completed",
                 statusPreparing: "Preparing",
-                markReady: "Mark Completed",
-                viewReceipt: "Receipt",
+                statusReady: "Ready",
+                statusCompleted: "Completed",
+                manageMenuTitle: "Menu Items Management",
+                manageMenuSub: "Add, edit, or toggle availability of menu items",
+                addProductBtn: "Add New Product",
+                editProductTitle: "Edit Product",
+                colProduct: "Product",
+                colCategory: "Category",
+                colPrice: "Price",
+                colStatus: "Status",
+                colActions: "Actions",
+                available: "Available",
+                unavailable: "Unavailable",
                 kpiRevenue: "Total Revenue",
                 kpiOrders: "Total Orders",
-                kpiAvg: "Avg. Order Value",
-                kpiLowStock: "Low Stock Alerts",
-                chartSalesTitle: "Weekly Sales Performance",
-                chartCategoryTitle: "Sales by Category",
+                kpiAvgOrder: "Avg. Order Value",
+                kpiTopItem: "Top Selling Item",
+                weeklySalesTitle: "Weekly Sales Analytics",
+                weeklySalesSub: "Revenue over the last 7 days",
+                categorySalesTitle: "Sales by Category",
+                categorySalesSub: "Revenue contribution per category",
+                roleManager: "Branch Manager",
+                labelManagerName: "Manager / Cashier Name",
+                labelRestaurantName: "Restaurant Name (On Receipt)",
+                labelTaxRate: "VAT Tax Rate (%)",
+                labelCurrency: "Currency",
+                resetDataBtn: "Reset Default Data",
+                saveSettingsBtn: "Save Changes",
+                prodNameAr: "Product Name (Arabic)",
+                prodNameEn: "Product Name (English)",
+                prodEmoji: "Icon (Emoji)",
+                prodAvailable: "Available for ordering",
+                cancel: "Cancel",
+                save: "Save",
+                taxInvoice: "Simplified Tax Invoice",
+                thankYouMsg: "Thank you for visiting! Enjoy your meal",
                 printReceipt: "Print",
-                done: "Close",
-                receiptHeader: "Simplified Tax Invoice",
-                orderNumber: "Order #",
-                walkInCustomer: "Walk-in Customer",
-                toastAddedCart: "Added to bill",
-                toastOutOfStock: "Sorry, item is out of stock!",
-                toastEmptyCart: "Please add items to cart first!",
-                toastOrderSuccess: "Order completed successfully!",
-                toastProductSaved: "Product saved successfully",
-                toastProductDeleted: "Product deleted"
+                close: "Close",
+                markReady: "Mark Ready",
+                markCompleted: "Complete Order",
+                viewReceipt: "Receipt",
+                catAll: "All",
+                catBurgers: "Burgers",
+                catGrills: "Grills",
+                catAppetizers: "Appetizers",
+                catDrinks: "Drinks",
+                catDesserts: "Desserts",
+                toastAdded: "Added to cart",
+                toastOrderPlaced: "Order placed successfully!",
+                toastSaved: "Changes saved successfully",
+                toastDeleted: "Product deleted"
             }
         };
 
-        // App State (Light theme & Arabic default)
+        // 2. البيانات الافتراضية للمطعم
+        const defaultProducts = [
+            { id: 1, nameAr: "برجر لحم واجيو كلاسيك", nameEn: "Classic Wagyu Burger", category: "burgers", price: 42, emoji: "🍔", available: true },
+            { id: 2, nameAr: "برجر دجاج كرسبي حار", nameEn: "Spicy Crispy Chicken", category: "burgers", price: 34, emoji: "🍗", available: true },
+            { id: 3, nameAr: "مشويات مشكلة ملكية", nameEn: "Royal Mixed Grill", category: "grills", price: 78, emoji: "🥩", available: true },
+            { id: 4, nameAr: "شيش طاووق مشوي", nameEn: "Grilled Shish Tawook", category: "grills", price: 48, emoji: "🍢", available: true },
+            { id: 5, nameAr: "بطاطس بالجبن والهالبينو", nameEn: "Cheesy Jalapeno Fries", category: "appetizers", price: 22, emoji: "🍟", available: true },
+            { id: 6, nameAr: "حمص باللحمة والصنوبر", nameEn: "Hummus with Meat", category: "appetizers", price: 26, emoji: "🥙", available: true },
+            { id: 7, nameAr: "موهيتو باشن فروت", nameEn: "Passion Fruit Mojito", category: "drinks", price: 19, emoji: "🍹", available: true },
+            { id: 8, nameAr: "عصير برتقال طازج", nameEn: "Fresh Orange Juice", category: "drinks", price: 16, emoji: "🍊", available: true },
+            { id: 9, nameAr: "كنافة نابلسية بالقشطة", nameEn: "Kunafa with Cream", category: "desserts", price: 28, emoji: "🍮", available: true }
+        ];
+
+        const defaultOrders = [
+            {
+                id: "ORD-1041",
+                type: "dine-in",
+                table: "T-02",
+                status: "preparing",
+                time: "19:15",
+                items: [
+                    { id: 1, nameAr: "برجر لحم واجيو كلاسيك", nameEn: "Classic Wagyu Burger", price: 42, qty: 2 },
+                    { id: 5, nameAr: "بطاطس بالجبن والهالبينو", nameEn: "Cheesy Jalapeno Fries", price: 22, qty: 1 }
+                ],
+                subtotal: 106,
+                tax: 15.9,
+                total: 121.9
+            },
+            {
+                id: "ORD-1040",
+                type: "takeaway",
+                table: "-",
+                status: "ready",
+                time: "19:02",
+                items: [
+                    { id: 3, nameAr: "مشويات مشكلة ملكية", nameEn: "Royal Mixed Grill", price: 78, qty: 1 },
+                    { id: 7, nameAr: "موهيتو باشن فروت", nameEn: "Passion Fruit Mojito", price: 19, qty: 2 }
+                ],
+                subtotal: 116,
+                tax: 17.4,
+                total: 133.4
+            },
+            {
+                id: "ORD-1039",
+                type: "delivery",
+                table: "-",
+                status: "completed",
+                time: "18:30",
+                items: [
+                    { id: 2, nameAr: "برجر دجاج كرسبي حار", nameEn: "Spicy Crispy Chicken", price: 34, qty: 3 }
+                ],
+                subtotal: 102,
+                tax: 15.3,
+                total: 117.3
+            }
+        ];
+
+        // 3. حالة التطبيق (Application State)
         let state = {
             lang: 'ar',
-            theme: 'light',
+            theme: 'light', // الوضع الفاتح هو الافتراضي كما طُلب
             activeTab: 'pos',
             selectedCategory: 'all',
-            paymentMethod: 'cash',
             orderFilter: 'all',
+            orderType: 'dine-in',
             cart: [],
-            products: [
-                { id: 1, nameAr: "خبز فرنسي باجيت", nameEn: "French Baguette", category: "bread", price: 6.00, stock: 35, emoji: "🥖" },
-                { id: 2, nameAr: "كرواسون زبدة فرنسي", nameEn: "Butter Croissant", category: "pastry", price: 9.50, stock: 24, emoji: "🥐" },
-                { id: 3, nameAr: "خبز توست بالحليب", nameEn: "Milk Toast Loaf", category: "bread", price: 11.00, stock: 18, emoji: "🍞" },
-                { id: 4, nameAr: "كرواسون شوكولاتة", nameEn: "Chocolate Croissant", category: "pastry", price: 12.00, stock: 15, emoji: "🥐" },
-                { id: 5, nameAr: "تشيز كيك فراولة", nameEn: "Strawberry Cheesecake", category: "cakes", price: 22.00, stock: 8, emoji: "🍰" },
-                { id: 6, nameAr: "دونات كلاسيك جليز", nameEn: "Classic Glazed Donut", category: "cakes", price: 8.00, stock: 20, emoji: "🍩" },
-                { id: 7, nameAr: "خبز بيغل بالسمسم", nameEn: "Sesame Bagel", category: "bread", price: 7.50, stock: 4, emoji: "🥯" },
-                { id: 8, nameAr: "كب كيك فانيليا", nameEn: "Vanilla Cupcake", category: "cakes", price: 10.00, stock: 14, emoji: "🧁" },
-                { id: 9, nameAr: "فطيرة تفاح بالقرفة", nameEn: "Cinnamon Apple Pie", category: "pastry", price: 16.00, stock: 9, emoji: "🥧" },
-                { id: 10, nameAr: "قهوة أمريكانو طازجة", nameEn: "Fresh Americano", category: "drinks", price: 12.00, stock: 50, emoji: "☕" }
-            ],
-            orders: [
-                {
-                    id: 1001,
-                    customer: "أحمد المنصور",
-                    items: [
-                        { nameAr: "كرواسون زبدة فرنسي", nameEn: "Butter Croissant", price: 9.50, qty: 2, category: "pastry" },
-                        { nameAr: "قهوة أمريكانو طازجة", nameEn: "Fresh Americano", price: 12.00, qty: 1, category: "drinks" }
-                    ],
-                    subtotal: 31.00,
-                    tax: 4.65,
-                    total: 35.65,
-                    payment: "card",
-                    status: "completed",
-                    date: "2026-11-28 09:15"
-                },
-                {
-                    id: 1002,
-                    customer: "Sarah Jenkins",
-                    items: [
-                        { nameAr: "تشيز كيك فراولة", nameEn: "Strawberry Cheesecake", price: 22.00, qty: 1, category: "cakes" },
-                        { nameAr: "خبز فرنسي باجيت", nameEn: "French Baguette", price: 6.00, qty: 2, category: "bread" }
-                    ],
-                    subtotal: 34.00,
-                    tax: 5.10,
-                    total: 39.10,
-                    payment: "cash",
-                    status: "preparing",
-                    date: "2026-11-28 11:40"
-                }
-            ]
+            products: JSON.parse(localStorage.getItem('pos_products')) || defaultProducts,
+            orders: JSON.parse(localStorage.getItem('pos_orders')) || defaultOrders,
+            settings: JSON.parse(localStorage.getItem('pos_settings')) || {
+                managerName: "أحمد المنصور",
+                restaurantName: "مطعم مذاق الشرق",
+                taxRate: 15,
+                currencyAr: "ر.س",
+                currencyEn: "SAR"
+            }
         };
 
-        let salesChartInstance = null;
-        let categoryChartInstance = null;
+        // حفظ البيانات في التخزين المحلي
+        function persistData() {
+            localStorage.setItem('pos_products', JSON.stringify(state.products));
+            localStorage.setItem('pos_orders', JSON.stringify(state.orders));
+            localStorage.setItem('pos_settings', JSON.stringify(state.settings));
+        }
 
-        // ==================== 2. INITIALIZATION ====================
-        document.addEventListener('DOMContentLoaded', () => {
-            loadFromLocalStorage();
-            applyTheme();
-            applyLanguage();
+        // تنسيق العملة حسب اللغة
+        function formatPrice(amount) {
+            const curr = state.lang === 'ar' ? state.settings.currencyAr : state.settings.currencyEn;
+            return `${Number(amount).toFixed(2)} ${curr}`;
+        }
+
+        // 4. التهيئة عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
             updateDateDisplay();
+            applySettingsToUI();
             renderAll();
         });
-
-        function loadFromLocalStorage() {
-            try {
-                const savedProducts = localStorage.getItem('bakery_products');
-                const savedOrders = localStorage.getItem('bakery_orders');
-                const savedLang = localStorage.getItem('bakery_lang');
-                const savedTheme = localStorage.getItem('bakery_theme');
-
-                if (savedProducts) state.products = JSON.parse(savedProducts);
-                if (savedOrders) state.orders = JSON.parse(savedOrders);
-                if (savedLang) state.lang = savedLang;
-                // Light mode is default unless user explicitly switched to dark
-                if (savedTheme === 'dark') state.theme = 'dark';
-            } catch (e) {
-                console.error("Storage load error:", e);
-            }
-        }
-
-        function saveToLocalStorage() {
-            try {
-                localStorage.setItem('bakery_products', JSON.stringify(state.products));
-                localStorage.setItem('bakery_orders', JSON.stringify(state.orders));
-                localStorage.setItem('bakery_lang', state.lang);
-                localStorage.setItem('bakery_theme', state.theme);
-            } catch (e) {
-                console.error("Storage save error:", e);
-            }
-        }
-
-        function renderAll() {
-            renderPosCategories();
-            renderPosProducts();
-            renderCart();
-            renderProductsTable();
-            renderOrders();
-            updateOrdersBadge();
-            if (state.activeTab === 'reports') {
-                renderReports();
-            }
-        }
-
-        // ==================== 3. THEME & LANGUAGE CONTROLS ====================
-        function toggleTheme() {
-            state.theme = state.theme === 'light' ? 'dark' : 'light';
-            applyTheme();
-            saveToLocalStorage();
-            if (state.activeTab === 'reports') renderReports();
-        }
-
-        function applyTheme() {
-            const html = document.documentElement;
-            const iconDesktop = document.getElementById('theme-icon-desktop');
-            const labelDesktop = document.getElementById('theme-label-desktop');
-            const iconMobile = document.getElementById('theme-icon-mobile');
-
-            if (state.theme === 'dark') {
-                html.classList.add('dark');
-                iconDesktop.className = 'fa-solid fa-sun text-bakery-400';
-                iconMobile.className = 'fa-solid fa-sun text-bakery-400';
-                labelDesktop.setAttribute('data-i18n', 'lightMode');
-                labelDesktop.textContent = translations[state.lang].lightMode;
-            } else {
-                html.classList.remove('dark');
-                iconDesktop.className = 'fa-solid fa-moon text-bakery-600';
-                iconMobile.className = 'fa-solid fa-moon text-bakery-600';
-                labelDesktop.setAttribute('data-i18n', 'darkMode');
-                labelDesktop.textContent = translations[state.lang].darkMode;
-            }
-        }
-
-        function toggleLanguage() {
-            state.lang = state.lang === 'ar' ? 'en' : 'ar';
-            applyLanguage();
-            saveToLocalStorage();
-            renderAll();
-        }
-
-        function applyLanguage() {
-            const html = document.documentElement;
-            html.lang = state.lang;
-            html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-
-            // Update toggle buttons text
-            document.getElementById('lang-label-desktop').textContent = state.lang === 'ar' ? 'English' : 'العربية';
-            document.getElementById('lang-label-mobile').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
-
-            // Update all elements with data-i18n
-            const dict = translations[state.lang];
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (dict[key]) el.textContent = dict[key];
-            });
-
-            // Update placeholders
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.getAttribute('data-i18n-placeholder');
-                if (dict[key]) el.placeholder = dict[key];
-            });
-
-            // Update page title header
-            updatePageHeaderTitle();
-            updateDateDisplay();
-            populateCategoryFilterSelect();
-        }
 
         function updateDateDisplay() {
             const now = new Date();
@@ -847,111 +883,153 @@
             document.getElementById('current-date').textContent = now.toLocaleDateString(state.lang === 'ar' ? 'ar-SA' : 'en-US', options);
         }
 
-        // ==================== 4. NAVIGATION ====================
+        // 5. إدارة اللغة (عربي / إنجليزي)
+        function toggleLanguage() {
+            state.lang = state.lang === 'ar' ? 'en' : 'ar';
+            const html = document.documentElement;
+            html.lang = state.lang;
+            html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+            
+            // تبديل الخط
+            if (state.lang === 'ar') {
+                document.body.classList.remove('font-english');
+                document.body.classList.add('font-arabic');
+                document.getElementById('lang-label').textContent = 'English';
+            } else {
+                document.body.classList.remove('font-arabic');
+                document.body.classList.add('font-english');
+                document.getElementById('lang-label').textContent = 'العربية';
+            }
+
+            applyTranslations();
+            updateDateDisplay();
+            renderAll();
+        }
+
+        function applyTranslations() {
+            const dict = i18n[state.lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (dict[key]) el.placeholder = dict[key];
+            });
+            // تحديث عنوان الصفحة الحالية
+            const tabTitleMap = { pos: 'navPos', orders: 'navOrders', products: 'navProducts', reports: 'navReports', account: 'navAccount' };
+            document.getElementById('page-title').textContent = dict[tabTitleMap[state.activeTab]];
+        }
+
+        // 6. إدارة الوضع الفاتح والداكن (الفاتح افتراضياً)
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            
+            if (state.theme === 'dark') {
+                html.classList.add('dark');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun', 'text-amber-400');
+            } else {
+                html.classList.remove('dark');
+                icon.classList.remove('fa-sun', 'text-amber-400');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        // 7. التنقل بين الأقسام (Tabs)
         function switchTab(tabId) {
             state.activeTab = tabId;
-
-            // Hide all sections
+            
+            // إخفاء جميع الأقسام وإظهار القسم المختار
             document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`view-${tabId}`).classList.remove('hidden');
 
-            // Update Desktop Sidebar Active Styles
+            // تحديث أزرار الشريط الجانبي (Desktop)
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all duration-200";
+                btn.className = "nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-xl font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-all";
             });
             const activeDesktopBtn = document.getElementById(`nav-${tabId}`);
             if (activeDesktopBtn) {
-                activeDesktopBtn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-bakery-500 text-white shadow-md shadow-bakery-500/20";
+                activeDesktopBtn.className = "nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-xl font-bold transition-all bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400";
             }
 
-            // Update Mobile Bottom Nav Styles
+            // تحديث أزرار شريط الموبايل السفلي
             document.querySelectorAll('.mob-nav-btn').forEach(btn => {
-                btn.className = "mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-stone-500 dark:text-stone-400";
+                btn.classList.remove('text-primary-600', 'dark:text-primary-400');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
             });
             const activeMobBtn = document.getElementById(`mob-nav-${tabId}`);
             if (activeMobBtn) {
-                activeMobBtn.className = "mob-nav-btn flex flex-col items-center justify-center w-full py-1 text-bakery-600 dark:text-bakery-400 font-bold";
+                activeMobBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                activeMobBtn.classList.add('text-primary-600', 'dark:text-primary-400');
             }
 
-            updatePageHeaderTitle();
-
-            if (tabId === 'reports') {
-                renderReports();
-            }
+            applyTranslations();
+            renderAll();
         }
 
-        function updatePageHeaderTitle() {
-            const titleMap = {
-                pos: 'navPos',
-                products: 'navProducts',
-                orders: 'navOrders',
-                reports: 'navReports'
-            };
-            const key = titleMap[state.activeTab];
-            document.getElementById('page-title').textContent = translations[state.lang][key];
-        }
-
-        // ==================== 5. POS & CHECKOUT LOGIC ====================
-        function renderPosCategories() {
-            const dict = translations[state.lang];
+        // 8. قسم نقطة البيع (POS & Cart Logic)
+        function renderCategories() {
             const categories = [
-                { id: 'all', label: dict.catAll, icon: 'fa-border-all' },
-                { id: 'bread', label: dict.catBread, icon: 'fa-bread-slice' },
-                { id: 'pastry', label: dict.catPastry, icon: 'fa-croissant' },
-                { id: 'cakes', label: dict.catCakes, icon: 'fa-cake-candles' },
-                { id: 'drinks', label: dict.catDrinks, icon: 'fa-mug-hot' }
+                { id: 'all', labelKey: 'catAll', icon: 'fa-border-all' },
+                { id: 'burgers', labelKey: 'catBurgers', icon: 'fa-burger' },
+                { id: 'grills', labelKey: 'catGrills', icon: 'fa-fire' },
+                { id: 'appetizers', labelKey: 'catAppetizers', icon: 'fa-plate-wheat' },
+                { id: 'drinks', labelKey: 'catDrinks', icon: 'fa-martini-glass-citrus' },
+                { id: 'desserts', labelKey: 'catDesserts', icon: 'fa-ice-cream' }
             ];
 
             const container = document.getElementById('pos-categories');
             container.innerHTML = categories.map(cat => {
                 const isActive = state.selectedCategory === cat.id;
-                const activeClasses = isActive
-                    ? 'bg-bakery-600 text-white shadow-sm'
-                    : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800';
+                const activeClasses = isActive 
+                    ? 'bg-primary-600 text-white shadow-md shadow-primary-500/25 border-primary-600' 
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-400';
                 return `
-                    <button onclick="selectPosCategory('${cat.id}')" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-2 ${activeClasses}">
-                        <span>${cat.label}</span>
+                    <button onclick="selectCategory('${cat.id}')" class="px-4 py-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 shrink-0 transition-all active:scale-95 ${activeClasses}">
+                        <i class="fa-solid ${cat.icon}"></i>
+                        <span>${i18n[state.lang][cat.labelKey]}</span>
                     </button>
                 `;
             }).join('');
         }
 
-        function selectPosCategory(catId) {
+        function selectCategory(catId) {
             state.selectedCategory = catId;
-            renderPosCategories();
-            renderPosProducts();
+            renderCategories();
+            renderPosMenu();
         }
 
-        function renderPosProducts() {
-            const searchQuery = document.getElementById('pos-search').value.toLowerCase().trim();
-            const dict = translations[state.lang];
+        function renderPosMenu() {
+            const searchQuery = document.getElementById('pos-search').value.toLowerCase();
             const grid = document.getElementById('pos-products-grid');
 
             const filtered = state.products.filter(p => {
                 const matchesCat = state.selectedCategory === 'all' || p.category === state.selectedCategory;
-                const name = state.lang === 'ar' ? p.nameAr : p.nameEn;
-                const matchesSearch = name.toLowerCase().includes(searchQuery) || p.nameAr.includes(searchQuery) || p.nameEn.toLowerCase().includes(searchQuery);
+                const matchesSearch = p.nameAr.toLowerCase().includes(searchQuery) || p.nameEn.toLowerCase().includes(searchQuery);
                 return matchesCat && matchesSearch;
             });
 
             grid.innerHTML = filtered.map(prod => {
                 const name = state.lang === 'ar' ? prod.nameAr : prod.nameEn;
-                const isOut = prod.stock <= 0;
+                const inCart = state.cart.find(item => item.id === prod.id);
+                const disabledClass = !prod.available ? 'opacity-50 grayscale pointer-events-none' : 'hover:shadow-lg hover:-translate-y-0.5 cursor-pointer';
+
                 return `
-                    <div onclick="${isOut ? '' : `addToCart(${prod.id})`}" 
-                         class="group bg-white dark:bg-stone-900 rounded-2xl p-3.5 border border-stone-200 dark:border-stone-800 flex flex-col justify-between transition-all duration-200 ${isOut ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-bakery-500 hover:shadow-md active:scale-95'}">
+                    <div onclick="addToCart(${prod.id})" class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700/80 transition-all flex flex-col justify-between relative group ${disabledClass}">
+                        ${inCart ? `<span class="absolute top-3 end-3 w-7 h-7 rounded-full bg-primary-600 text-white text-xs font-bold flex items-center justify-center shadow-md">${inCart.qty}</span>` : ''}
                         <div>
-                            <div class="flex items-start justify-between mb-2">
-                                <span class="text-3xl bg-bakery-50 dark:bg-stone-800 w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">${prod.emoji}</span>
-                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${prod.stock > 5 ? 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'}">
-                                    ${prod.stock}
-                                </span>
+                            <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-700/60 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+                                ${prod.emoji}
                             </div>
-                            <h4 class="font-bold text-sm text-stone-800 dark:text-stone-100 line-clamp-1">${name}</h4>
+                            <h4 class="font-bold text-base leading-snug mb-1">${name}</h4>
+                            <p class="text-xs text-slate-400">${i18n[state.lang]['cat' + prod.category.charAt(0).toUpperCase() + prod.category.slice(1)] || prod.category}</p>
                         </div>
-                        <div class="flex items-center justify-between mt-3 pt-2 border-t border-stone-100 dark:border-stone-800">
-                            <span class="font-extrabold text-sm text-bakery-600 dark:text-bakery-400">${prod.price.toFixed(2)} <span class="text-[10px]">${dict.currency}</span></span>
-                            <span class="w-7 h-7 rounded-lg bg-bakery-50 dark:bg-bakery-900/30 text-bakery-600 dark:text-bakery-400 flex items-center justify-center group-hover:bg-bakery-600 group-hover:text-white transition">
+                        <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/60">
+                            <span class="font-extrabold text-primary-600 dark:text-primary-400">${formatPrice(prod.price)}</span>
+                            <span class="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 group-hover:bg-primary-600 group-hover:text-white flex items-center justify-center transition-colors">
                                 <i class="fa-solid fa-plus text-xs"></i>
                             </span>
                         </div>
@@ -962,240 +1040,281 @@
 
         function addToCart(productId) {
             const product = state.products.find(p => p.id === productId);
-            if (!product) return;
+            if (!product || !product.available) return;
 
-            const existingItem = state.cart.find(item => item.id === productId);
-            const currentQtyInCart = existingItem ? existingItem.qty : 0;
-
-            if (currentQtyInCart + 1 > product.stock) {
-                showToast(translations[state.lang].toastOutOfStock, 'error');
-                return;
-            }
-
-            if (existingItem) {
-                existingItem.qty += 1;
+            const existing = state.cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
             } else {
-                state.cart.push({
-                    id: product.id,
-                    nameAr: product.nameAr,
-                    nameEn: product.nameEn,
-                    price: product.price,
-                    emoji: product.emoji,
-                    category: product.category,
-                    qty: 1
-                });
+                state.cart.push({ ...product, qty: 1 });
             }
 
             renderCart();
+            renderPosMenu();
+            showToast(i18n[state.lang].toastAdded, 'success');
         }
 
         function updateCartQty(productId, delta) {
-            const itemIndex = state.cart.findIndex(i => i.id === productId);
-            if (itemIndex === -1) return;
+            const index = state.cart.findIndex(item => item.id === productId);
+            if (index === -1) return;
 
-            const product = state.products.find(p => p.id === productId);
-            const newQty = state.cart[itemIndex].qty + delta;
-
-            if (newQty <= 0) {
-                state.cart.splice(itemIndex, 1);
-            } else if (product && newQty <= product.stock) {
-                state.cart[itemIndex].qty = newQty;
-            } else {
-                showToast(translations[state.lang].toastOutOfStock, 'error');
-                return;
+            state.cart[index].qty += delta;
+            if (state.cart[index].qty <= 0) {
+                state.cart.splice(index, 1);
             }
-
             renderCart();
+            renderPosMenu();
         }
 
         function clearCart() {
             state.cart = [];
-            document.getElementById('customer-name').value = '';
             renderCart();
+            renderPosMenu();
         }
 
-        function selectPaymentMethod(method) {
-            state.paymentMethod = method;
-            const cashBtn = document.getElementById('pay-cash');
-            const cardBtn = document.getElementById('pay-card');
-
-            const activeClass = "pay-method-btn flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border-2 border-bakery-500 bg-bakery-50 dark:bg-bakery-900/30 text-bakery-700 dark:text-bakery-300 transition";
-            const inactiveClass = "pay-method-btn flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition";
-
-            cashBtn.className = method === 'cash' ? activeClass : inactiveClass;
-            cardBtn.className = method === 'card' ? activeClass : inactiveClass;
+        function setOrderType(type) {
+            state.orderType = type;
+            document.querySelectorAll('.order-type-btn').forEach(btn => {
+                btn.className = "order-type-btn py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 transition-all";
+            });
+            document.getElementById(`type-${type}`).className = "order-type-btn py-1.5 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-primary-600 shadow-sm transition-all";
+            
+            const tableBox = document.getElementById('table-selector-box');
+            tableBox.style.display = type === 'dine-in' ? 'flex' : 'none';
         }
 
         function renderCart() {
-            const container = document.getElementById('cart-items');
-            const dict = translations[state.lang];
+            const container = document.getElementById('cart-items-container');
+            const totalItemsCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('mobile-cart-count').textContent = totalItemsCount;
 
             if (state.cart.length === 0) {
                 container.innerHTML = `
-                    <div class="h-full flex flex-col items-center justify-center text-center text-stone-400 dark:text-stone-500 py-8">
-                        <i class="fa-solid fa-basket-shopping text-4xl mb-3 opacity-40"></i>
-                        <p class="text-xs max-w-[200px]">${dict.emptyCartMsg}</p>
+                    <div class="h-full flex flex-col items-center justify-center text-center py-10 text-slate-400">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-700/50 flex items-center justify-center text-2xl mb-3">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </div>
+                        <p class="font-bold text-sm text-slate-600 dark:text-slate-300">${i18n[state.lang].emptyCartTitle}</p>
+                        <p class="text-xs mt-1 max-w-[200px]">${i18n[state.lang].emptyCartSub}</p>
                     </div>
                 `;
-                document.getElementById('cart-subtotal').textContent = `0.00 ${dict.currency}`;
-                document.getElementById('cart-tax').textContent = `0.00 ${dict.currency}`;
-                document.getElementById('cart-total').textContent = `0.00 ${dict.currency}`;
-                return;
-            }
-
-            let subtotal = 0;
-            container.innerHTML = state.cart.map(item => {
-                const itemTotal = item.price * item.qty;
-                subtotal += itemTotal;
-                const name = state.lang === 'ar' ? item.nameAr : item.nameEn;
-                return `
-                    <div class="flex items-center justify-between gap-2 bg-stone-50 dark:bg-stone-800/60 p-2.5 rounded-xl border border-stone-100 dark:border-stone-800">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="text-xl shrink-0">${item.emoji}</span>
-                            <div class="truncate">
-                                <p class="text-xs font-bold text-stone-800 dark:text-stone-100 truncate">${name}</p>
-                                <p class="text-[11px] text-bakery-600 dark:text-bakery-400 font-semibold">${itemTotal.toFixed(2)} ${dict.currency}</p>
+                document.getElementById('checkout-btn').disabled = true;
+            } else {
+                document.getElementById('checkout-btn').disabled = false;
+                container.innerHTML = state.cart.map(item => {
+                    const name = state.lang === 'ar' ? item.nameAr : item.nameEn;
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/60 dark:border-slate-700">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-xl">${item.emoji}</span>
+                                <div class="truncate">
+                                    <h5 class="text-xs font-bold truncate">${name}</h5>
+                                    <span class="text-xs text-primary-600 dark:text-primary-400 font-semibold">${formatPrice(item.price * item.qty)}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs hover:bg-rose-50 hover:text-rose-600 transition-colors">
+                                    <i class="fa-solid fa-minus"></i>
+                                </button>
+                                <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+                                <button onclick="updateCartQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs hover:bg-emerald-50 hover:text-emerald-600 transition-colors">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="updateCartQty(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 flex items-center justify-center text-xs hover:bg-stone-100">
-                                <i class="fa-solid fa-minus text-[10px]"></i>
-                            </button>
-                            <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
-                            <button onclick="updateCartQty(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-white dark:bg-stone-700 border border-stone-200 dark:border-stone-600 flex items-center justify-center text-xs hover:bg-stone-100">
-                                <i class="fa-solid fa-plus text-[10px]"></i>
-                            </button>
+                    `;
+                }).join('');
+            }
+
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const tax = subtotal * (state.settings.taxRate / 100);
+            const total = subtotal + tax;
+
+            document.getElementById('cart-subtotal').textContent = formatPrice(subtotal);
+            document.getElementById('cart-tax').textContent = formatPrice(tax);
+            document.getElementById('cart-total').textContent = formatPrice(total);
+        }
+
+        function toggleMobileCart() {
+            const panel = document.getElementById('cart-panel');
+            const backdrop = document.getElementById('cart-drawer-backdrop');
+            const isClosed = panel.classList.contains('translate-x-full') || panel.classList.contains('rtl:-translate-x-full');
+
+            if (isClosed) {
+                panel.classList.remove('translate-x-full', 'rtl:-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                panel.classList.add('translate-x-full', 'rtl:-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function submitOrder() {
+            if (state.cart.length === 0) return;
+
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const tax = subtotal * (state.settings.taxRate / 100);
+            const total = subtotal + tax;
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const newOrder = {
+                id: `ORD-${Math.floor(1042 + Math.random() * 8900)}`,
+                type: state.orderType,
+                table: state.orderType === 'dine-in' ? document.getElementById('order-table').value : '-',
+                status: 'preparing',
+                time: timeStr,
+                items: JSON.parse(JSON.stringify(state.cart)),
+                subtotal,
+                tax,
+                total
+            };
+
+            state.orders.unshift(newOrder);
+            persistData();
+            clearCart();
+            
+            // إغلاق السلة في الموبايل إن كانت مفتوحة
+            const panel = document.getElementById('cart-panel');
+            if (!panel.classList.contains('translate-x-full')) {
+                toggleMobileCart();
+            }
+
+            renderAll();
+            showToast(i18n[state.lang].toastOrderPlaced, 'success');
+            openReceiptModal(newOrder);
+        }
+
+        // 9. قسم الطلبات (Orders Management)
+        function filterOrders(status) {
+            state.orderFilter = status;
+            document.querySelectorAll('.order-filter-btn').forEach(btn => {
+                btn.className = "order-filter-btn px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-all";
+            });
+            document.getElementById(`order-filter-${status}`).className = "order-filter-btn px-4 py-2 rounded-xl text-sm font-bold bg-primary-600 text-white transition-all";
+            renderOrders();
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = newStatus;
+                persistData();
+                renderAll();
+                showToast(i18n[state.lang].toastSaved, 'success');
+            }
+        }
+
+        function renderOrders() {
+            const activeCount = state.orders.filter(o => o.status !== 'completed').length;
+            document.getElementById('sidebar-orders-badge').textContent = activeCount;
+            document.getElementById('mob-orders-badge').textContent = activeCount;
+
+            const filtered = state.orders.filter(o => state.orderFilter === 'all' || o.status === state.orderFilter);
+            const grid = document.getElementById('orders-grid');
+
+            const statusConfig = {
+                preparing: { label: i18n[state.lang].statusPreparing, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400', icon: 'fa-fire-burner' },
+                ready: { label: i18n[state.lang].statusReady, badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400', icon: 'fa-bell-concierge' },
+                completed: { label: i18n[state.lang].statusCompleted, badge: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300', icon: 'fa-check-double' }
+            };
+
+            const typeLabels = {
+                'dine-in': i18n[state.lang].dineIn,
+                'takeaway': i18n[state.lang].takeaway,
+                'delivery': i18n[state.lang].delivery
+            };
+
+            grid.innerHTML = filtered.map(order => {
+                const st = statusConfig[order.status];
+                const itemsHtml = order.items.map(it => `
+                    <div class="flex justify-between text-xs py-1">
+                        <span class="font-medium"><strong class="text-primary-600">${it.qty}x</strong> ${state.lang === 'ar' ? it.nameAr : it.nameEn}</span>
+                        <span class="text-slate-500">${formatPrice(it.price * it.qty)}</span>
+                    </div>
+                `).join('');
+
+                let actionButton = '';
+                if (order.status === 'preparing') {
+                    actionButton = `<button onclick="updateOrderStatus('${order.id}', 'ready')" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors">${i18n[state.lang].markReady}</button>`;
+                } else if (order.status === 'ready') {
+                    actionButton = `<button onclick="updateOrderStatus('${order.id}', 'completed')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">${i18n[state.lang].markCompleted}</button>`;
+                }
+
+                return `
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+                                <div>
+                                    <span class="font-extrabold text-base">${order.id}</span>
+                                    <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                        <span><i class="fa-regular fa-clock"></i> ${order.time}</span>
+                                        <span>•</span>
+                                        <span class="font-semibold text-primary-600">${typeLabels[order.type]} ${order.table !== '-' ? `(${order.table})` : ''}</span>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${st.badge}">
+                                    <i class="fa-solid ${st.icon}"></i>
+                                    ${st.label}
+                                </span>
+                            </div>
+
+                            <div class="py-3 divide-y divide-slate-100 dark:divide-slate-700/50">
+                                ${itemsHtml}
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-slate-500">${i18n[state.lang].total}</span>
+                                <span class="font-extrabold text-base text-primary-600">${formatPrice(order.total)}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                ${actionButton}
+                                <button onclick='openReceiptModal(${JSON.stringify(order)})' class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid fa-receipt"></i>
+                                    <span>${i18n[state.lang].viewReceipt}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
             }).join('');
-
-            const tax = subtotal * 0.15;
-            const total = subtotal + tax;
-
-            document.getElementById('cart-subtotal').textContent = `${subtotal.toFixed(2)} ${dict.currency}`;
-            document.getElementById('cart-tax').textContent = `${tax.toFixed(2)} ${dict.currency}`;
-            document.getElementById('cart-total').textContent = `${total.toFixed(2)} ${dict.currency}`;
         }
 
-        function checkout() {
-            const dict = translations[state.lang];
-            if (state.cart.length === 0) {
-                showToast(dict.toastEmptyCart, 'error');
-                return;
-            }
-
-            let subtotal = 0;
-            state.cart.forEach(item => {
-                subtotal += item.price * item.qty;
-                // Deduct stock
-                const prod = state.products.find(p => p.id === item.id);
-                if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
-            });
-
-            const tax = subtotal * 0.15;
-            const total = subtotal + tax;
-            const customerInput = document.getElementById('customer-name').value.trim();
-
-            const now = new Date();
-            const formattedDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-
-            const newOrder = {
-                id: state.orders.length > 0 ? Math.max(...state.orders.map(o => o.id)) + 1 : 1001,
-                customer: customerInput || dict.walkInCustomer,
-                items: JSON.parse(JSON.stringify(state.cart)),
-                subtotal,
-                tax,
-                total,
-                payment: state.paymentMethod,
-                status: 'completed',
-                date: formattedDate
-            };
-
-            state.orders.unshift(newOrder);
-            clearCart();
-            saveToLocalStorage();
-            renderAll();
-            showToast(dict.toastOrderSuccess, 'success');
-            openReceiptModal(newOrder);
-        }
-
-        // ==================== 6. PRODUCTS MANAGEMENT ====================
-        function populateCategoryFilterSelect() {
-            const dict = translations[state.lang];
-            const select = document.getElementById('manage-category-filter');
-            const currentVal = select.value || 'all';
-            select.innerHTML = `
-                <option value="all">${dict.catAll}</option>
-                <option value="bread">${dict.catBread}</option>
-                <option value="pastry">${dict.catPastry}</option>
-                <option value="cakes">${dict.catCakes}</option>
-                <option value="drinks">${dict.catDrinks}</option>
-            `;
-            select.value = currentVal;
-        }
-
-        function getCategoryLabel(catKey) {
-            const dict = translations[state.lang];
-            const map = {
-                bread: dict.catBread,
-                pastry: dict.catPastry,
-                cakes: dict.catCakes,
-                drinks: dict.catDrinks
-            };
-            return map[catKey] || catKey;
-        }
-
+        // 10. قسم إدارة المنتجات (Products CRUD)
         function renderProductsTable() {
-            const search = document.getElementById('manage-products-search').value.toLowerCase().trim();
-            const catFilter = document.getElementById('manage-category-filter').value || 'all';
-            const dict = translations[state.lang];
             const tbody = document.getElementById('products-table-body');
-
-            const filtered = state.products.filter(p => {
-                const matchesCat = catFilter === 'all' || p.category === catFilter;
-                const matchesSearch = p.nameAr.includes(search) || p.nameEn.toLowerCase().includes(search);
-                return matchesCat && matchesSearch;
-            });
-
-            tbody.innerHTML = filtered.map(prod => {
-                const primaryName = state.lang === 'ar' ? prod.nameAr : prod.nameEn;
-                const secondaryName = state.lang === 'ar' ? prod.nameEn : prod.nameAr;
-
-                let stockBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">${prod.stock} (${dict.inStock})</span>`;
-                if (prod.stock === 0) {
-                    stockBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400">0 (${dict.outOfStock})</span>`;
-                } else if (prod.stock <= 5) {
-                    stockBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">${prod.stock} (${dict.lowStock})</span>`;
-                }
+            tbody.innerHTML = state.products.map(prod => {
+                const name = state.lang === 'ar' ? prod.nameAr : prod.nameEn;
+                const catName = i18n[state.lang]['cat' + prod.category.charAt(0).toUpperCase() + prod.category.slice(1)] || prod.category;
+                const statusBadge = prod.available 
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">${i18n[state.lang].available}</span>`
+                    : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400">${i18n[state.lang].unavailable}</span>`;
 
                 return `
-                    <tr class="hover:bg-stone-50 dark:hover:bg-stone-800/40 transition">
-                        <td class="py-3.5 px-4">
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors">
+                        <td class="py-3.5 px-5">
                             <div class="flex items-center gap-3">
-                                <span class="text-2xl w-10 h-10 rounded-xl bg-bakery-50 dark:bg-stone-800 flex items-center justify-center shrink-0">${prod.emoji}</span>
+                                <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xl">${prod.emoji}</span>
                                 <div>
-                                    <p class="font-bold text-stone-900 dark:text-white">${primaryName}</p>
-                                    <p class="text-xs text-stone-400">${secondaryName}</p>
+                                    <p class="font-bold">${name}</p>
+                                    <p class="text-xs text-slate-400">${state.lang === 'ar' ? prod.nameEn : prod.nameAr}</p>
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3.5 px-4 text-stone-600 dark:text-stone-300 text-xs font-semibold">
-                            ${getCategoryLabel(prod.category)}
+                        <td class="py-3.5 px-5 text-slate-600 dark:text-slate-300 font-medium">${catName}</td>
+                        <td class="py-3.5 px-5 font-extrabold text-primary-600 dark:text-primary-400">${formatPrice(prod.price)}</td>
+                        <td class="py-3.5 px-5">
+                            <button onclick="toggleProductAvailability(${prod.id})" class="cursor-pointer">${statusBadge}</button>
                         </td>
-                        <td class="py-3.5 px-4 font-extrabold text-bakery-600 dark:text-bakery-400">
-                            ${prod.price.toFixed(2)} ${dict.currency}
-                        </td>
-                        <td class="py-3.5 px-4">
-                            ${stockBadge}
-                        </td>
-                        <td class="py-3.5 px-4 text-end">
+                        <td class="py-3.5 px-5 text-end">
                             <div class="inline-flex items-center gap-1.5">
-                                <button onclick="openProductModal(${prod.id})" class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50 transition" title="Edit">
-                                    <i class="fa-solid fa-pen-to-square"></i>
+                                <button onclick="openProductModal(${prod.id})" class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-pen text-xs"></i>
                                 </button>
-                                <button onclick="deleteProduct(${prod.id})" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 transition" title="Delete">
-                                    <i class="fa-solid fa-trash-can"></i>
+                                <button onclick="deleteProduct(${prod.id})" class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-trash text-xs"></i>
                                 </button>
                             </div>
                         </td>
@@ -1206,24 +1325,27 @@
 
         function openProductModal(productId = null) {
             const modal = document.getElementById('product-modal');
-            const dict = translations[state.lang];
-            const form = document.getElementById('product-form');
-            form.reset();
-
+            const title = document.getElementById('product-modal-title');
+            
             if (productId) {
                 const prod = state.products.find(p => p.id === productId);
-                if (!prod) return;
-                document.getElementById('modal-title').textContent = dict.editProductTitle;
+                title.textContent = i18n[state.lang].editProductTitle;
                 document.getElementById('prod-id').value = prod.id;
                 document.getElementById('prod-name-ar').value = prod.nameAr;
                 document.getElementById('prod-name-en').value = prod.nameEn;
                 document.getElementById('prod-category').value = prod.category;
-                document.getElementById('prod-emoji').value = prod.emoji;
                 document.getElementById('prod-price').value = prod.price;
-                document.getElementById('prod-stock').value = prod.stock;
+                document.getElementById('prod-emoji').value = prod.emoji;
+                document.getElementById('prod-available').checked = prod.available;
             } else {
-                document.getElementById('modal-title').textContent = dict.addProductTitle;
+                title.textContent = i18n[state.lang].addProductBtn;
                 document.getElementById('prod-id').value = '';
+                document.getElementById('prod-name-ar').value = '';
+                document.getElementById('prod-name-en').value = '';
+                document.getElementById('prod-category').value = 'burgers';
+                document.getElementById('prod-price').value = '';
+                document.getElementById('prod-emoji').value = '🍽️';
+                document.getElementById('prod-available').checked = true;
             }
 
             modal.classList.remove('hidden');
@@ -1238,155 +1360,168 @@
 
         function saveProduct(e) {
             e.preventDefault();
-            const idVal = document.getElementById('prod-id').value;
-            const nameAr = document.getElementById('prod-name-ar').value.trim();
-            const nameEn = document.getElementById('prod-name-en').value.trim();
-            const category = document.getElementById('prod-category').value;
-            const emoji = document.getElementById('prod-emoji').value;
-            const price = parseFloat(document.getElementById('prod-price').value);
-            const stock = parseInt(document.getElementById('prod-stock').value, 10);
+            const id = document.getElementById('prod-id').value;
+            const prodData = {
+                id: id ? Number(id) : Date.now(),
+                nameAr: document.getElementById('prod-name-ar').value,
+                nameEn: document.getElementById('prod-name-en').value,
+                category: document.getElementById('prod-category').value,
+                price: Number(document.getElementById('prod-price').value),
+                emoji: document.getElementById('prod-emoji').value || '🍽️',
+                available: document.getElementById('prod-available').checked
+            };
 
-            if (idVal) {
-                const index = state.products.findIndex(p => p.id === parseInt(idVal, 10));
-                if (index !== -1) {
-                    state.products[index] = { id: parseInt(idVal, 10), nameAr, nameEn, category, emoji, price, stock };
-                }
+            if (id) {
+                const idx = state.products.findIndex(p => p.id === Number(id));
+                if (idx !== -1) state.products[idx] = prodData;
             } else {
-                const newId = state.products.length > 0 ? Math.max(...state.products.map(p => p.id)) + 1 : 1;
-                state.products.push({ id: newId, nameAr, nameEn, category, emoji, price, stock });
+                state.products.unshift(prodData);
             }
 
-            saveToLocalStorage();
+            persistData();
             closeProductModal();
             renderAll();
-            showToast(translations[state.lang].toastProductSaved, 'success');
+            showToast(i18n[state.lang].toastSaved, 'success');
         }
 
-        function deleteProduct(productId) {
-            state.products = state.products.filter(p => p.id !== productId);
-            saveToLocalStorage();
+        function toggleProductAvailability(id) {
+            const prod = state.products.find(p => p.id === id);
+            if (prod) {
+                prod.available = !prod.available;
+                persistData();
+                renderAll();
+            }
+        }
+
+        function deleteProduct(id) {
+            state.products = state.products.filter(p => p.id !== id);
+            persistData();
             renderAll();
-            showToast(translations[state.lang].toastProductDeleted, 'info');
+            showToast(i18n[state.lang].toastDeleted, 'info');
         }
 
-        // ==================== 7. ORDERS HISTORY ====================
-        function filterOrders(status) {
-            state.orderFilter = status;
-            document.querySelectorAll('.order-filter-btn').forEach(btn => {
-                btn.className = "order-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition";
+        // 11. قسم التقارير والمالية (Reports & Analytics)
+        function renderReports() {
+            const totalRevenue = state.orders.reduce((sum, o) => sum + o.total, 0);
+            const totalOrders = state.orders.length;
+            const avgOrder = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+            // حساب المنتج الأكثر مبيعاً
+            const itemCounts = {};
+            state.orders.forEach(o => {
+                o.items.forEach(it => {
+                    const key = state.lang === 'ar' ? it.nameAr : it.nameEn;
+                    itemCounts[key] = (itemCounts[key] || 0) + it.qty;
+                });
             });
-            document.getElementById(`order-filter-${status}`).className = "order-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-bakery-500 text-white transition";
-            renderOrders();
-        }
+            let topItem = '-';
+            let maxQty = 0;
+            for (const [name, qty] of Object.entries(itemCounts)) {
+                if (qty > maxQty) {
+                    maxQty = qty;
+                    topItem = name;
+                }
+            }
 
-        function updateOrdersBadge() {
-            document.getElementById('sidebar-orders-badge').textContent = state.orders.length;
-        }
+            document.getElementById('kpi-total-revenue').textContent = formatPrice(totalRevenue);
+            document.getElementById('kpi-total-orders').textContent = totalOrders;
+            document.getElementById('kpi-avg-order').textContent = formatPrice(avgOrder);
+            document.getElementById('kpi-top-item').textContent = topItem;
 
-        function renderOrders() {
-            const dict = translations[state.lang];
-            const grid = document.getElementById('orders-list-grid');
-            const filtered = state.orders.filter(o => state.orderFilter === 'all' || o.status === state.orderFilter);
+            // رسم مخطط المبيعات الأسبوعية
+            const days = state.lang === 'ar' 
+                ? ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
+                : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            const values = [1450, 1820, 1600, 2100, 2450, 3200, Math.max(2800, Math.round(totalRevenue + 2400))];
+            const maxVal = Math.max(...values);
 
-            document.getElementById('orders-count-label').textContent = filtered.length;
-
-            grid.innerHTML = filtered.map(order => {
-                const isCompleted = order.status === 'completed';
-                const statusBadge = isCompleted
-                    ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">${dict.statusCompleted}</span>`
-                    : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">${dict.statusPreparing}</span>`;
-
-                const itemsSummary = order.items.map(i => `${state.lang === 'ar' ? i.nameAr : i.nameEn} (×${i.qty})`).join('، ');
-
+            document.getElementById('weekly-chart-container').innerHTML = days.map((day, i) => {
+                const heightPct = Math.round((values[i] / maxVal) * 100);
                 return `
-                    <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col justify-between space-y-4">
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="font-extrabold text-sm text-bakery-600 dark:text-bakery-400">#${order.id}</span>
-                                ${statusBadge}
-                            </div>
-                            <h4 class="font-bold text-stone-900 dark:text-white text-sm">${order.customer}</h4>
-                            <p class="text-[11px] text-stone-400 mt-0.5"><i class="fa-regular fa-clock me-1"></i>${order.date}</p>
-                            
-                            <div class="mt-3 pt-3 border-t border-stone-100 dark:border-stone-800">
-                                <p class="text-xs text-stone-600 dark:text-stone-300 line-clamp-2">${itemsSummary}</p>
-                            </div>
+                    <div class="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
+                        <span class="text-[10px] font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">${values[i]}</span>
+                        <div class="w-full max-w-[36px] bg-primary-100 dark:bg-slate-700 rounded-t-xl relative overflow-hidden flex items-end" style="height: 85%">
+                            <div class="w-full bg-gradient-to-t from-primary-600 to-amber-400 rounded-t-xl transition-all duration-500 group-hover:brightness-110" style="height: ${heightPct}%"></div>
                         </div>
-
-                        <div class="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
-                            <div>
-                                <span class="text-[11px] text-stone-400 block">${order.payment === 'cash' ? dict.cash : dict.card}</span>
-                                <span class="font-extrabold text-base text-stone-900 dark:text-white">${order.total.toFixed(2)} ${dict.currency}</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                ${!isCompleted ? `
-                                    <button onclick="completePreparingOrder(${order.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
-                                        ${dict.markReady}
-                                    </button>
-                                ` : ''}
-                                <button onclick='openReceiptModal(${JSON.stringify(order)})' class="px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold transition">
-                                    <i class="fa-solid fa-receipt me-1"></i>${dict.viewReceipt}
-                                </button>
-                            </div>
-                        </div>
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${day}</span>
                     </div>
                 `;
             }).join('');
+
+            // توزيع التصنيفات
+            const catStats = [
+                { label: i18n[state.lang].catBurgers, pct: 42, color: 'bg-primary-500' },
+                { label: i18n[state.lang].catGrills, pct: 31, color: 'bg-amber-500' },
+                { label: i18n[state.lang].catDrinks, pct: 15, color: 'bg-blue-500' },
+                { label: i18n[state.lang].catAppetizers, pct: 12, color: 'bg-emerald-500' }
+            ];
+
+            document.getElementById('category-breakdown').innerHTML = catStats.map(c => `
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1.5">
+                        <span>${c.label}</span>
+                        <span>${c.pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div class="h-full ${c.color} rounded-full" style="width: ${c.pct}%"></div>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        function completePreparingOrder(orderId) {
-            const order = state.orders.find(o => o.id === orderId);
-            if (order) {
-                order.status = 'completed';
-                saveToLocalStorage();
-                renderOrders();
-            }
+        // 12. قسم الحساب والإعدادات (Account & Settings)
+        function applySettingsToUI() {
+            document.getElementById('sidebar-user-name').textContent = state.settings.managerName;
+            document.getElementById('profile-display-name').textContent = state.settings.managerName;
+            document.getElementById('input-manager-name').value = state.settings.managerName;
+            document.getElementById('input-restaurant-name').value = state.settings.restaurantName;
+            document.getElementById('input-tax-rate').value = state.settings.taxRate;
+            document.getElementById('input-currency').value = `${state.settings.currencyAr}|${state.settings.currencyEn}`;
         }
 
-        // ==================== 8. RECEIPT MODAL ====================
+        function saveAccountSettings(e) {
+            e.preventDefault();
+            state.settings.managerName = document.getElementById('input-manager-name').value;
+            state.settings.restaurantName = document.getElementById('input-restaurant-name').value;
+            state.settings.taxRate = Number(document.getElementById('input-tax-rate').value);
+            const [currAr, currEn] = document.getElementById('input-currency').value.split('|');
+            state.settings.currencyAr = currAr;
+            state.settings.currencyEn = currEn;
+
+            persistData();
+            applySettingsToUI();
+            renderAll();
+            showToast(i18n[state.lang].toastSaved, 'success');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem('pos_products');
+            localStorage.removeItem('pos_orders');
+            localStorage.removeItem('pos_settings');
+            state.products = JSON.parse(JSON.stringify(defaultProducts));
+            state.orders = JSON.parse(JSON.stringify(defaultOrders));
+            state.cart = [];
+            renderAll();
+            showToast(i18n[state.lang].toastSaved, 'info');
+        }
+
+        // 13. نافذة الفاتورة الحرارية (Receipt Modal)
         function openReceiptModal(order) {
-            const dict = translations[state.lang];
-            const modal = document.getElementById('receipt-modal');
-            const content = document.getElementById('receipt-content');
-
-            const itemsHtml = order.items.map(item => `
-                <div class="flex justify-between text-xs py-1">
-                    <span>${state.lang === 'ar' ? item.nameAr : item.nameEn} × ${item.qty}</span>
-                    <span class="font-bold">${(item.price * item.qty).toFixed(2)}</span>
+            document.getElementById('rec-rest-name').textContent = state.settings.restaurantName;
+            document.getElementById('rec-order-meta').textContent = `${order.id} | ${order.time} | ${order.table !== '-' ? order.table : order.type.toUpperCase()}`;
+            
+            document.getElementById('rec-items-list').innerHTML = order.items.map(it => `
+                <div class="flex justify-between">
+                    <span>${it.qty}x ${state.lang === 'ar' ? it.nameAr : it.nameEn}</span>
+                    <span class="font-bold">${formatPrice(it.price * it.qty)}</span>
                 </div>
             `).join('');
 
-            content.innerHTML = `
-                <div class="w-12 h-12 rounded-2xl bg-bakery-100 dark:bg-bakery-900/40 text-bakery-600 mx-auto flex items-center justify-center text-xl">
-                    <i class="fa-solid fa-bread-slice"></i>
-                </div>
-                <div>
-                    <h4 class="font-extrabold text-lg text-stone-900 dark:text-white">${dict.brandName}</h4>
-                    <p class="text-xs text-stone-500">${dict.receiptHeader}</p>
-                </div>
-                <div class="text-xs text-stone-500 border-y border-dashed border-stone-300 dark:border-stone-700 py-2 flex justify-between">
-                    <span>${dict.orderNumber}: <strong>#${order.id}</strong></span>
-                    <span>${order.date}</span>
-                </div>
-                <div class="space-y-1 text-start">
-                    ${itemsHtml}
-                </div>
-                <div class="border-t border-dashed border-stone-300 dark:border-stone-700 pt-2 space-y-1 text-xs">
-                    <div class="flex justify-between text-stone-500">
-                        <span>${dict.subtotal}</span>
-                        <span>${order.subtotal.toFixed(2)} ${dict.currency}</span>
-                    </div>
-                    <div class="flex justify-between text-stone-500">
-                        <span>${dict.tax}</span>
-                        <span>${order.tax.toFixed(2)} ${dict.currency}</span>
-                    </div>
-                    <div class="flex justify-between font-extrabold text-base text-stone-900 dark:text-white pt-1">
-                        <span>${dict.total}</span>
-                        <span class="text-bakery-600">${order.total.toFixed(2)} ${dict.currency}</span>
-                    </div>
-                </div>
-            `;
+            document.getElementById('rec-subtotal').textContent = formatPrice(order.subtotal);
+            document.getElementById('rec-tax').textContent = formatPrice(order.tax);
+            document.getElementById('rec-total').textContent = formatPrice(order.total);
 
+            const modal = document.getElementById('receipt-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -1397,119 +1532,36 @@
             modal.classList.remove('flex');
         }
 
-        // ==================== 9. REPORTS & CHARTS ====================
-        function renderReports() {
-            const dict = translations[state.lang];
-            const totalRevenue = state.orders.reduce((sum, o) => sum + o.total, 0);
-            const totalOrders = state.orders.length;
-            const avgOrder = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-            const lowStockCount = state.products.filter(p => p.stock <= 5).length;
-
-            document.getElementById('kpi-revenue').textContent = `${totalRevenue.toFixed(2)} ${dict.currency}`;
-            document.getElementById('kpi-orders').textContent = totalOrders;
-            document.getElementById('kpi-avg').textContent = `${avgOrder.toFixed(2)} ${dict.currency}`;
-            document.getElementById('kpi-low-stock').textContent = lowStockCount;
-
-            renderCharts();
-        }
-
-        function renderCharts() {
-            const isDark = state.theme === 'dark';
-            const textColor = isDark ? '#d6d3d1' : '#44403c';
-            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-            const dict = translations[state.lang];
-
-            // Destroy existing charts before re-rendering
-            if (salesChartInstance) salesChartInstance.destroy();
-            if (categoryChartInstance) categoryChartInstance.destroy();
-
-            // 1. Weekly Sales Chart
-            const salesCtx = document.getElementById('salesChart').getContext('2d');
-            const daysLabels = state.lang === 'ar'
-                ? ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
-                : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-
-            const currentTotal = state.orders.reduce((s, o) => s + o.total, 0);
-
-            salesChartInstance = new Chart(salesCtx, {
-                type: 'bar',
-                data: {
-                    labels: daysLabels,
-                    datasets: [{
-                        label: dict.kpiRevenue,
-                        data: [420, 580, 510, 690, 740, 920, Math.max(350, currentTotal)],
-                        backgroundColor: '#f59e0b',
-                        borderRadius: 8,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        x: { ticks: { color: textColor }, grid: { display: false } },
-                        y: { ticks: { color: textColor }, grid: { color: gridColor } }
-                    }
-                }
-            });
-
-            // 2. Category Breakdown Doughnut
-            const catCtx = document.getElementById('categoryChart').getContext('2d');
-            categoryChartInstance = new Chart(catCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: [dict.catBread, dict.catPastry, dict.catCakes, dict.catDrinks],
-                    datasets: [{
-                        data: [35, 30, 20, 15],
-                        backgroundColor: ['#d97706', '#f59e0b', '#fbbf24', '#78350f'],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: { color: textColor, padding: 15, font: { size: 11 } }
-                        }
-                    },
-                    cutout: '68%'
-                }
-            });
-        }
-
-        // ==================== 10. TOAST NOTIFICATIONS ====================
-        function showToast(message, type = 'info') {
+        // 14. نظام الإشعارات العائمة (Toast)
+        function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-stone-800 text-white dark:bg-stone-700'
-            };
-
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                info: 'fa-circle-info'
-            };
-
-            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-xs font-bold fade-in pointer-events-auto`;
-            toast.innerHTML = `
-                <i class="fa-solid ${icons[type]} text-base"></i>
-                <span>${message}</span>
-            `;
-
+            const colors = type === 'success' 
+                ? 'bg-slate-900 dark:bg-slate-700 text-white border-emerald-500' 
+                : 'bg-slate-900 dark:bg-slate-700 text-white border-primary-500';
+            
+            toast.className = `${colors} border-s-4 px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-primary-400'} text-base"></i><span>${message}</span>`;
+            
             container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
             setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
+                toast.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 2600);
+            }, 2500);
+        }
+
+        // تحديث جميع الواجهات دفعة واحدة
+        function renderAll() {
+            renderCategories();
+            renderPosMenu();
+            renderCart();
+            renderOrders();
+            renderProductsTable();
+            renderReports();
         }
     </script>
 </body>
